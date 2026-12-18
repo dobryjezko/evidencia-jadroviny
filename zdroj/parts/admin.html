@@ -1,0 +1,117 @@
+<dialog class="adm" id="adm">
+  <button class="lnk close" type="button" data-admclose>Zavrieť</button>
+  <h2>Používatelia a dáta</h2>
+  <h3>Používatelia</h3>
+  <div style="overflow-x:auto"><table><thead><tr><th>Meno</th><th>E-mail</th><th>Rola</th><th></th></tr></thead><tbody id="admUsers"></tbody></table></div>
+  <p class="dim" style="font-size:13px">Zapisovateľ pridáva a upravuje záznamy v neschválených dňoch. Čitateľ len prezerá (bez odmien a výplat), čitateľ (aj mzdy) vidí aj odmeny a výplaty. Zablokovaný sa neprihlási do evidencie.</p>
+  <h3>Pridať používateľa</h3>
+  <form id="admAdd" class="grid" autocomplete="off">
+    <label class="f">Meno<input id="aMeno" type="text" required></label>
+    <label class="f">E-mail<input id="aEmail" type="email" required></label>
+    <label class="f">Rola<select id="aRola"><option value="zapisovatel">zapisovateľ</option><option value="citatel">čitateľ</option><option value="citatel_mzdy">čitateľ (aj mzdy)</option><option value="admin">správca</option></select></label>
+    <button class="btn" type="submit">Pridať</button>
+  </form>
+  <p class="msg" id="admAddMsg" hidden></p>
+  <h3>Dáta</h3>
+  <p class="dim" style="font-size:13px;margin:0 0 8px">Export stiahne celú evidenciu ako jeden súbor JSON (napr. pre Claude alebo Excel archív). Import zapíše dokumenty zo súboru; dokumenty s rovnakým ID prepíše, ostatné ponechá.</p>
+  <div class="row2" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+    <button class="btn ghost" type="button" id="admExport">Exportovať dáta (JSON)</button>
+    <label class="btn ghost" style="cursor:pointer">Importovať JSON…<input type="file" id="admImport" accept=".json,application/json" hidden></label>
+  </div>
+  <p class="msg" id="admDataMsg" hidden></p>
+</dialog>
+<script>
+(function(){
+  'use strict';
+  var COLS = ['parcely', 'strihaci', 'zaznamy', 'dni', 'mzdy', 'vyplaty', 'nastavenia'];
+  function $(s){ return document.querySelector(s); }
+  function el(t, c, x){ var e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; }
+  function msg(id, t, err){ var m = $('#' + id); m.textContent = t || ''; m.hidden = !t; m.classList.toggle('err', !!err); }
+  function errText(e){ var c = e && e.code ? String(e.code).replace('auth/', '') : ''; return c === 'email-already-in-use' ? 'Tento e-mail už má účet vo Firebase. Ak ide o zablokovaného používateľa, zmeňte mu rolu v zozname.' : c === 'permission-denied' ? 'Na túto akciu nemáte oprávnenie.' : ('Chyba: ' + (c || (e && e.message) || e)); }
+  var unsub = null;
+
+  document.addEventListener('ev-ready', function(ev){
+    var ctx = ev.detail; if (ctx.rola !== 'admin') return;
+    var EV = window.EV, fs = EV.fs, dlg = $('#adm');
+    $('#admOpen').addEventListener('click', function(){ dlg.showModal(); if (!unsub) unsub = fs.collection('users').onSnapshot(renderUsers, function(e){ msg('admAddMsg', errText(e), true); }); });
+    dlg.addEventListener('click', function(e){ if (e.target.closest('[data-admclose]')) dlg.close(); });
+
+    function renderUsers(snap){
+      var tb = $('#admUsers'); tb.textContent = '';
+      var rows = snap.docs.map(function(d){ var o = d.data(); o.uid = d.id; return o; }).sort(function(a, b){ return String(a.meno).localeCompare(String(b.meno), 'sk'); });
+      rows.forEach(function(u){
+        var tr = el('tr');
+        tr.appendChild(el('td', null, u.meno || ''));
+        tr.appendChild(el('td', null, u.email || ''));
+        var td = el('td');
+        if (u.uid === ctx.uid){ td.textContent = window.EV_ROLES[u.rola] + ' (vy)'; }
+        else {
+          var s = el('select'); Object.keys(window.EV_ROLES).forEach(function(k){ var o = el('option', null, window.EV_ROLES[k]); o.value = k; if (k === u.rola) o.selected = true; s.appendChild(o); });
+          s.addEventListener('change', function(){ fs.doc('users/' + u.uid).update({ rola: s.value, zmenene: new Date().toISOString() }).then(function(){ msg('admAddMsg', 'Rola používateľa ' + (u.meno || u.email) + ' zmenená na: ' + window.EV_ROLES[s.value] + '.'); }, function(e){ msg('admAddMsg', errText(e), true); }); });
+          td.appendChild(s);
+        }
+        tr.appendChild(td);
+        var ta = el('td'), rb = el('button', 'lnk', 'Poslať odkaz na heslo'); rb.type = 'button';
+        rb.addEventListener('click', function(){ EV.auth.sendPasswordResetEmail(u.email).then(function(){ msg('admAddMsg', 'Odkaz na nastavenie hesla odoslaný na ' + u.email + '.'); }, function(e){ msg('admAddMsg', errText(e), true); }); });
+        ta.appendChild(rb); tr.appendChild(ta);
+        tb.appendChild(tr);
+      });
+    }
+
+    $('#admAdd').addEventListener('submit', function(ev){
+      ev.preventDefault();
+      var meno = $('#aMeno').value.trim(), email = $('#aEmail').value.trim().toLowerCase(), rola = $('#aRola').value;
+      var pw = Array.from(crypto.getRandomValues(new Uint32Array(3))).map(function(n){ return n.toString(36); }).join('').slice(0, 12) + 'A7';
+      var sec = firebase.apps.find(function(a){ return a.name === 'sec'; }) || firebase.initializeApp(window.FIREBASE_CONFIG, 'sec');
+      msg('admAddMsg', 'Vytváram účet…');
+      sec.auth().createUserWithEmailAndPassword(email, pw).then(function(cred){
+        return fs.doc('users/' + cred.user.uid).set({ email: email, meno: meno, rola: rola, vytvorene: new Date().toISOString(), vytvoril: ctx.email })
+          .then(function(){ return sec.auth().signOut(); })
+          .then(function(){ return EV.auth.sendPasswordResetEmail(email).catch(function(){}); })
+          .then(function(){
+            $('#admAdd').reset();
+            msg('admAddMsg', 'Používateľ ' + meno + ' pridaný (' + window.EV_ROLES[rola] + ').\nNa ' + email + ' prišiel e-mail s odkazom na nastavenie vlastného hesla.\nAk e-mail nepríde, dočasné heslo je: ' + pw);
+          });
+      }).catch(function(e){ msg('admAddMsg', errText(e), true); });
+    });
+
+    /* export */
+    $('#admExport').addEventListener('click', function(){
+      msg('admDataMsg', 'Exportujem…');
+      var out = { format: 'evidencia-jadroviny-export', verzia: 1, exportovane: new Date().toISOString(), kolekcie: {} };
+      Promise.all(COLS.concat(['odmeny']).map(function(c){ return fs.collection(c).get().then(function(s){ out.kolekcie[c] = s.docs.map(function(d){ return { id: d.id, data: d.data() }; }); }); })).then(function(){
+        var od = new Map(out.kolekcie.odmeny.map(function(x){ return [x.id, x.data.odmena]; }));
+        out.kolekcie.dni.forEach(function(x){ if (od.has(x.id)) x.data.odmena = od.get(x.id); });
+        delete out.kolekcie.odmeny;
+        var d = new Date().toISOString().slice(0, 10), n = 0; COLS.forEach(function(c){ n += out.kolekcie[c].length; });
+        EV.saveFile('evidencia_jadroviny_export_' + d + '.json', new Blob([JSON.stringify(out, null, 1)], { type: 'application/json' }));
+        msg('admDataMsg', 'Exportovaných ' + n + ' dokumentov.');
+      }, function(e){ msg('admDataMsg', errText(e), true); });
+    });
+
+    /* import */
+    $('#admImport').addEventListener('change', function(){
+      var f = this.files[0]; this.value = ''; if (!f) return;
+      f.text().then(function(t){
+        var j = JSON.parse(t);
+        if (!j || !j.kolekcie) throw new Error('Súbor nemá tvar exportu evidencie (chýba „kolekcie“).');
+        var ops = [], counts = [];
+        COLS.forEach(function(c){ var a = j.kolekcie[c]; if (!Array.isArray(a) || !a.length) return; counts.push(c + ' ' + a.length); a.forEach(function(x){ if (x && x.id && x.data) ops.push([c, String(x.id), x.data]); }); });
+        if (!ops.length) throw new Error('V súbore nie sú žiadne dokumenty.');
+        if (!confirm('Importovať ' + ops.length + ' dokumentov (' + counts.join(', ') + ')?\nDokumenty s rovnakým ID sa prepíšu.')) { msg('admDataMsg', ''); return; }
+        msg('admDataMsg', 'Importujem…');
+        var chunks = []; for (var i = 0; i < ops.length; i += 200) chunks.push(ops.slice(i, i + 200));
+        return chunks.reduce(function(p, ch){ return p.then(function(){
+          var b = fs.batch();
+          ch.forEach(function(o){
+            var data = JSON.parse(JSON.stringify(o[2]));
+            if (o[0] === 'dni'){ var od = data.odmena; delete data.odmena; b.set(fs.doc('dni/' + o[1]), data); if (od) b.set(fs.doc('odmeny/' + o[1]), { odmena: od }); else b.delete(fs.doc('odmeny/' + o[1])); }
+            else b.set(fs.doc(o[0] + '/' + o[1]), data);
+          });
+          return b.commit();
+        }); }, Promise.resolve()).then(function(){ msg('admDataMsg', 'Importovaných ' + ops.length + ' dokumentov (' + counts.join(', ') + ').'); });
+      }).catch(function(e){ msg('admDataMsg', (e && e.code ? errText(e) : 'Import zlyhal: ' + (e && e.message ? e.message : e)), true); });
+    });
+  });
+})();
+</script>

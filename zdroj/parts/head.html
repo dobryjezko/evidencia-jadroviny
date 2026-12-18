@@ -1,0 +1,54 @@
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<style>
+/* prihlásenie, účet a role (externá verzia na Firebase) */
+body:not(.authed) main.wrap{display:none}
+body.authed #gate{display:none}
+.gate{max-width:420px;margin:8vh auto 0}
+.gate .panel{padding:18px}
+.gate form{display:grid;gap:10px}
+.gate .row2{display:flex;gap:12px;flex-wrap:wrap;margin-top:10px;align-items:center}
+.gate details{margin-top:16px;font-size:14px}
+.gate details form{margin-top:10px}
+.acct{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:13px;color:var(--muted);margin:-4px 0 12px}
+.acct b{color:var(--fg);font-weight:600}
+.acct .rola{border:1px solid var(--line);border-radius:999px;padding:1px 8px}
+dialog.adm{max-width:860px;width:calc(100% - 24px);border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--fg);padding:18px}
+dialog.adm::backdrop{background:rgba(0,0,0,.4)}
+.adm h2{margin:0 0 10px}
+.adm h3{margin:18px 0 8px;font-size:15px}
+.adm table{width:100%;border-collapse:collapse;font-size:14px}
+.adm th,.adm td{text-align:left;padding:6px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
+.adm .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;align-items:end}
+.adm .msg{font-size:13px;margin:8px 0 0;white-space:pre-wrap}
+.adm .msg.err{color:var(--low)}
+.adm .close{float:right}
+.adm code{background:var(--accent-soft);padding:2px 6px;border-radius:4px;user-select:all}
+/* role: čo kto nevidí */
+body:not([data-rola="admin"]) #dayline .btn,
+body:not([data-rola="admin"]) [data-act="calc"],
+body:not([data-rola="admin"]) [data-act="recalc"],
+body:not([data-rola="admin"]) [data-act="addvar"],
+body:not([data-rola="admin"]) [data-act="deldemo"],
+body:not([data-rola="admin"]) [data-vku],
+body:not([data-rola="admin"]) #newForm{display:none!important}
+body[data-rola^="citatel"] #tabZapis,
+body[data-rola^="citatel"] #viewZapis,
+body[data-rola^="citatel"] [data-act="addrec"],
+body[data-rola^="citatel"] [data-act="addseg"],
+body[data-rola^="citatel"] [data-act="delseg"],
+body[data-rola^="citatel"] [data-act="delrec"],
+body[data-rola^="citatel"] [data-act="gozapis"],
+body[data-rola^="citatel"] #draftBanner{display:none!important}
+body[data-rola="citatel"] #tabVyp,
+body[data-rola="citatel"] #viewVyp{display:none!important}
+body[data-rola="citatel"] #ratebox,
+body[data-rola="citatel"] .settings label:nth-child(2),
+body[data-rola="citatel"] #plist label:has(input[data-nf="sadzba"]),
+body[data-rola="citatel"] .allsum,
+body[data-rola="citatel"] .nomoney,
+body[data-rola="citatel"] .prow > :nth-child(n+6){display:none!important}
+body[data-rola="citatel"] .prow,
+body[data-rola="citatel"] .scale{grid-template-columns:minmax(78px,140px) minmax(28px,1fr) 46px 40px 48px!important}
+</style>

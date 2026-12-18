@@ -1,0 +1,71 @@
+rules_version = '2';
+// Evidencia zimného rezu jadrovín – Danubius Fruct
+// Role (users/{uid}.rola): admin, zapisovatel, citatel, citatel_mzdy, zablokovany
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signed() { return request.auth != null; }
+    function userDoc() { return /databases/$(database)/documents/users/$(request.auth.uid); }
+    function role() { return signed() && exists(userDoc()) ? get(userDoc()).data.rola : ''; }
+    function isAdmin() { return role() == 'admin'; }
+    function isWriter() { return role() in ['admin', 'zapisovatel']; }
+    function canRead() { return role() in ['admin', 'zapisovatel', 'citatel', 'citatel_mzdy']; }
+    function canMoney() { return role() in ['admin', 'zapisovatel', 'citatel_mzdy']; }
+    function dayOpen(d) { return !exists(/databases/$(database)/documents/dni/$(d)); }
+
+    // používatelia: každý číta svoj profil, správca všetky
+    match /users/{uid} {
+      allow read: if signed() && (request.auth.uid == uid || isAdmin());
+      // prvý správca: len ak evidencia ešte nemá správcu (system/init vzniká v tej istej dávke)
+      allow create: if isAdmin()
+        || (signed() && request.auth.uid == uid && request.resource.data.rola == 'admin'
+            && !exists(/databases/$(database)/documents/system/init)
+            && existsAfter(/databases/$(database)/documents/system/init));
+      allow update, delete: if isAdmin();
+    }
+    match /system/{id} {
+      allow read: if signed();
+      allow create: if signed() && id == 'init'
+        && !exists(/databases/$(database)/documents/system/init)
+        && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.rola == 'admin';
+      allow update, delete: if false;
+    }
+
+    // záznamy: zapisovateľ len v neschválených dňoch
+    match /zaznamy/{id} {
+      allow read: if canRead();
+      allow create: if isAdmin() || (isWriter() && dayOpen(request.resource.data.datum));
+      allow update: if isAdmin() || (isWriter() && dayOpen(resource.data.datum) && dayOpen(request.resource.data.datum));
+      allow delete: if isAdmin() || (isWriter() && dayOpen(resource.data.datum));
+    }
+    match /strihaci/{id} {
+      allow read: if canRead();
+      allow write: if isWriter();
+    }
+    // normy, nastavenia a schválené dni mení len správca
+    match /parcely/{id} {
+      allow read: if canRead();
+      allow write: if isAdmin();
+    }
+    match /nastavenia/{id} {
+      allow read: if canRead();
+      allow write: if isAdmin();
+    }
+    match /dni/{id} {
+      allow read: if canRead();
+      allow write: if isAdmin();
+    }
+    // peniaze: odmeny, ručné hodinovky, mená na výplatnej listine
+    match /odmeny/{id} {
+      allow read: if canMoney();
+      allow write: if isAdmin();
+    }
+    match /mzdy/{id} {
+      allow read: if canMoney();
+      allow write: if isAdmin();
+    }
+    match /vyplaty/{id} {
+      allow read: if canMoney();
+      allow write: if isAdmin();
+    }
+  }
+}

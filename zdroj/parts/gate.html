@@ -1,0 +1,35 @@
+<div id="gate" class="gate">
+  <p class="kicker">Danubius Fruct · modul zimný rez</p>
+  <h1>Zimný rez jadrovín</h1>
+  <div class="panel">
+    <div id="gWait"><p class="dim">Načítavam…</p></div>
+    <div id="gLogin" hidden>
+      <form id="gForm" autocomplete="on">
+        <label class="f">E-mail<input id="gEmail" type="email" autocomplete="username" required></label>
+        <label class="f">Heslo<input id="gPw" type="password" autocomplete="current-password" required></label>
+        <button class="btn bigbtn" type="submit">Prihlásiť sa</button>
+      </form>
+      <div class="row2"><button class="lnk" id="gForgot" type="button">Zabudnuté heslo</button></div>
+      <p id="gMsg" class="dim" hidden></p>
+      <details id="gSetup">
+        <summary>Prvé nastavenie (iba správca, raz)</summary>
+        <p class="dim" style="margin:8px 0 0">Vytvorí prvý účet. Ak evidencia ešte nemá správcu, tento účet sa ním stane. Ostatných používateľov potom pridáva správca v evidencii.</p>
+        <form id="gSetupForm">
+          <label class="f">E-mail<input id="gsEmail" type="email" autocomplete="username" required></label>
+          <label class="f">Heslo (min. 8 znakov)<input id="gsPw" type="password" autocomplete="new-password" minlength="8" required></label>
+          <button class="btn ghost" type="submit">Vytvoriť účet</button>
+        </form>
+      </details>
+    </div>
+    <div id="gInit" hidden>
+      <p>Evidencia ešte nemá správcu. Prihlásený účet: <b id="gInitEmail"></b></p>
+      <label class="f">Vaše meno<input id="gInitName" type="text" autocomplete="name"></label>
+      <div class="row2"><button class="btn" id="gInitBtn" type="button">Nastaviť tento účet ako správcu</button><button class="lnk" data-logout type="button">Odhlásiť</button></div>
+      <p id="gInitMsg" class="dim" hidden></p>
+    </div>
+    <div id="gNoAccess" hidden>
+      <p>Účet <b id="gNoEmail"></b> nemá prístup k evidencii. Požiadajte správcu, aby vám ho pridelil.</p>
+      <button class="btn ghost" data-logout type="button">Odhlásiť</button>
+    </div>
+  </div>
+</div>
