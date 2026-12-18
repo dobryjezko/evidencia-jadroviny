@@ -3267,8 +3267,8 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
   </div>
   <div id="fList"></div>
   <div id="fView" hidden style="margin-top:12px">
-    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:6px"><b id="fViewT"></b><button class="lnk" type="button" id="fViewClose">Zavrieť náhľad</button><a class="lnk" id="fViewDl" download>Stiahnuť</a></div>
-    <img id="fViewImg" alt="Fotka formulára" style="max-width:100%;border:1px solid var(--line);border-radius:8px">
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:6px"><b id="fViewT"></b><button class="lnk" type="button" id="fViewClose">Zavrieť náhľad</button><button class="lnk" type="button" id="fViewRot">Otočiť ↻</button><button class="lnk" type="button" id="fViewFull">Plná veľkosť</button><a class="lnk" id="fViewDl" download>Stiahnuť</a></div>
+    <div id="fViewBox" style="overflow:auto;max-height:80vh"><img id="fViewImg" alt="Fotka formulára" style="max-width:100%;border:1px solid var(--line);border-radius:8px"></div>
   </div>
 </dialog>
 <style>
@@ -3324,6 +3324,13 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       var f = e.target.closest('[data-ff]'); if (f){ filt = f.dataset.ff; dlg.querySelectorAll('[data-ff]').forEach(function(x){ x.setAttribute('aria-pressed', String(x === f)); }); render(); }
     });
     $('#fViewClose').addEventListener('click', function(){ $('#fView').hidden = true; $('#fViewImg').removeAttribute('src'); });
+    $('#fViewFull').addEventListener('click', function(){ var i = $('#fViewImg'), full = i.style.maxWidth === 'none'; i.style.maxWidth = full ? '100%' : 'none'; $('#fViewBox').style.maxHeight = full ? '80vh' : 'none'; this.textContent = full ? 'Plná veľkosť' : 'Prispôsobiť oknu'; });
+    $('#fViewRot').addEventListener('click', function(){
+      var i = $('#fViewImg'); if (!i.naturalWidth) return;
+      var c = document.createElement('canvas'); c.width = i.naturalHeight; c.height = i.naturalWidth;
+      var g = c.getContext('2d'); g.translate(c.width, 0); g.rotate(Math.PI / 2); g.drawImage(i, 0, 0);
+      i.src = c.toDataURL('image/jpeg', 0.92);
+    });
 
     $('#fFile').addEventListener('change', function(){
       var files = Array.from(this.files || []); this.value = ''; if (!files.length) return;
