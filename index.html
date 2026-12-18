@@ -348,7 +348,7 @@ table.vkt{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeri
 .vkt input.vknorm.miss{border-color:var(--low)}
 .vkt .small{color:var(--warn-fg,#8a6d00);font-size:11px;margin-left:6px}
 /* riadok strihača: meno | graf | plnenie | hodiny netto | odmena | €/h */
-.prow{display:grid;grid-template-columns:minmax(78px,140px) minmax(28px,1fr) 46px 40px 48px 70px 62px;gap:6px;align-items:center;padding:4px 0;font-size:14px;font-variant-numeric:tabular-nums}
+.prow{display:grid;grid-template-columns:minmax(78px,140px) minmax(28px,1fr) 46px 40px 48px 70px 62px 52px;gap:6px;align-items:center;padding:4px 0;font-size:14px;font-variant-numeric:tabular-nums}
 .prow > span:nth-child(n+3){text-align:right}
 .prow.ph{font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--line);padding-bottom:6px}
 .prow.ps{font-weight:600;border-top:2px solid var(--line);margin-top:4px;padding-top:8px}
@@ -375,7 +375,7 @@ table.vkt{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeri
 .pctl .pfilter .chip:disabled{opacity:1;cursor:default}
 .pctl .cseg{display:flex;gap:4px;flex:none}
 .prow > span{white-space:nowrap}
-@media (max-width:520px){.prow{grid-template-columns:minmax(0,1fr) 36px 30px 34px 60px 46px;gap:4px;font-size:12px}.prow.ph{font-size:9px;letter-spacing:0}.prow input.eurh{font-size:12px;padding:2px 4px;height:28px}.prow .eur{font-weight:600}.prow > :nth-child(2){display:none}.duo .stats{grid-template-columns:repeat(2,minmax(0,1fr))}.duo .col{padding:10px}.duo .col + .col{margin-top:0}.duo + .allsum{margin-top:8px}.prow + .scale{display:none}}
+@media (max-width:520px){.prow{grid-template-columns:minmax(0,1fr) 36px 28px 30px 54px 44px 32px;gap:3px;font-size:11.5px}.prow.ph{font-size:9px;letter-spacing:0}.prow input.eurh{font-size:11.5px;padding:1px 3px;height:28px}.prow .eur{font-weight:600}.prow > :nth-child(2){display:none}.duo .stats{grid-template-columns:repeat(2,minmax(0,1fr))}.duo .col{padding:10px}.duo .col + .col{margin-top:0}.duo + .allsum{margin-top:8px}.prow + .scale{display:none}}
 .pfilter{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;margin:0 0 6px;-webkit-overflow-scrolling:touch}
 .pfilter .lab{font-size:12px;color:var(--muted);align-self:center;flex:none;margin-right:2px}
 .pfnote{font-size:13px;margin:0 0 10px;padding:6px 10px;border-radius:8px;background:var(--accent-soft);color:var(--fg)}
@@ -1443,6 +1443,8 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
   /* ---------- Mesačná výplatná listina (záložka Výplaty) ---------- */
   var VY = { mes: '', schv: false, open: new Set(), busy: false };
   function vyMap(){ var d = S.vyplaty.get('mena'); return d && d.mapa ? d.mapa : {}; }
+  function cmMap(){ var d = S.vyplaty.get('cm'); return d && d.mapa ? d.mapa : {}; }
+  function cmOf(meno){ var v = cmMap()[nameKey(meno)]; return isNum(v) ? v : null; }
   function vyName(meno){ var m = vyMap()[nameKey(meno)]; return m && String(m).trim() ? String(m).trim() : meno; }
   function vySetName(orig, val){
     var doc = { mapa: Object.assign({}, vyMap()) }, k = nameKey(orig); val = String(val || '').trim();
@@ -1498,7 +1500,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
   }
   function renderVyp(){
     var body = $('#vyBody'); if (!body) return;
-    var ae = document.activeElement; if (ae && ae.classList && ae.classList.contains('vyn') && body.contains(ae)) return;
+    var ae = document.activeElement; if (ae && ae.classList && (ae.classList.contains('vyn') || ae.classList.contains('vycm')) && body.contains(ae)) return;
     var V = vyData(), sel = $('#vyMes');
     var months = vyMonths(); if (sel.options.length !== months.length || Array.from(sel.options).some(function(o, i){ return o.value !== months[i]; })){
       sel.textContent = ''; months.forEach(function(m){ var o = el('option', null, mesLabel(m)); o.value = m; sel.appendChild(o); }); }
@@ -1512,7 +1514,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     });
     body.appendChild(tl);
     var wrap = el('div', 'vkwrap'), t = el('table', 'vkt vyt'), th = el('thead'), hr = el('tr');
-    ['#', 'Meno na listine', 'Dni', 'Rady', 'Hod. netto', 'Plnenie', '€/h priemer', 'Výplata netto', 'Stav', ''].forEach(function(x){ hr.appendChild(el('th', null, x)); });
+    ['#', 'Meno na listine', 'Dni', 'Rady', 'Hod. netto', 'Plnenie', '€/h priemer', 'Čistá mzda/h vč. 1 € príplatku', 'Výplata netto', 'Stav', ''].forEach(function(x){ hr.appendChild(el('th', null, x)); });
     th.appendChild(hr); t.appendChild(th);
     var tb = el('tbody');
     V.list.forEach(function(P, i){
@@ -1528,6 +1530,15 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       tr.appendChild(el('td', null, fmtN(P.h, 2)));
       var pc = el('td', null, fmtPct(P.pl)); if (P.pl !== null){ pc.style.color = P.pl >= 1 ? 'var(--good)' : P.pl >= 0.9 ? 'var(--mid)' : 'var(--low)'; pc.style.fontWeight = '700'; } tr.appendChild(pc);
       tr.appendChild(el('td', null, P.h > 0 ? fmtN(P.e / P.h, 2) : '–'));
+      (function(){
+        var cv = null; P.origList.forEach(function(o){ var v = cmOf(o); if (v !== null && cv === null) cv = v; });
+        var cc = el('td'), ci = el('input', 'vycm'); ci.type = 'text'; ci.setAttribute('inputmode', 'decimal'); ci.value = cv === null ? '' : dispNum(cv); ci.placeholder = '–';
+        ci.dataset.orig = JSON.stringify(P.origList); ci.setAttribute('aria-label', 'Čistá mzda/h vrátane 1 € príplatku – ' + P.meno);
+        ci.title = 'Čistá mzda/h vrátane 1 € príplatku (€/h). Zobrazuje sa v prehľade dňa vedľa výkonu. Prázdne = nezadané.';
+        ci.style.cssText = 'width:64px;text-align:right;font:inherit;padding:2px 6px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg)';
+        if (cv !== null && P.h > 0){ var df = P.e / P.h - cv; ci.style.borderColor = df >= -0.005 ? 'var(--good)' : 'var(--low)'; }
+        cc.appendChild(ci); tr.appendChild(cc);
+      })();
       tr.appendChild(el('td', 'eur', fmtN(P.e, 2) + ' €'));
       tr.appendChild(el('td', 'st ' + (P.nOd === P.dni.length ? 'ok' : 'no'), P.nOd === P.dni.length ? 'všetko vypočítané' : (P.dni.length - P.nOd) + ' d. predbežne'));
       var bc = el('td'), b = el('button', 'ex', VY.open.has(P.meno) ? 'skryť dni' : 'po dňoch'); b.type = 'button'; b.dataset.vyo = P.meno; bc.appendChild(b);
@@ -1538,14 +1549,14 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         s2.appendChild(el('td')); var c2 = el('td'); c2.appendChild(el('b', null, fmtDay(x.d) + '  ' + (x.cas || ''))); c2.appendChild(el('span', 'from', (x.par || '–') + ' · ' + x.cast)); s2.appendChild(c2);
         s2.appendChild(el('td')); s2.appendChild(el('td', null, String(Number(x.rady.toFixed(3))).replace('.', ',')));
         s2.appendChild(el('td', null, fmtN(x.h, 2))); s2.appendChild(el('td', null, fmtPct(x.pl)));
-        s2.appendChild(el('td', null, x.h > 0 ? fmtN(x.e / x.h, 2) + (x.ov !== null ? ' ✎' : '') : '–')); s2.appendChild(el('td', null, fmtN(x.e, 2) + ' €'));
+        s2.appendChild(el('td', null, x.h > 0 ? fmtN(x.e / x.h, 2) + (x.ov !== null ? ' ✎' : '') : '–')); s2.appendChild(el('td')); s2.appendChild(el('td', null, fmtN(x.e, 2) + ' €'));
         s2.appendChild(el('td', null, x.stav === 'odmena' ? 'vypočítaná' : x.stav)); s2.appendChild(el('td'));
         tb.appendChild(s2);
       });
     });
     var tt = el('tr', 'tot'); tt.appendChild(el('td')); tt.appendChild(el('td', null, 'Spolu')); tt.appendChild(el('td'));
     tt.appendChild(el('td', null, String(Number(T.rady.toFixed(2))).replace('.', ','))); tt.appendChild(el('td', null, fmtN(T.h, 2))); tt.appendChild(el('td'));
-    tt.appendChild(el('td', null, T.h > 0 ? fmtN(T.e / T.h, 2) : '–')); tt.appendChild(el('td', null, fmtN(T.e, 2) + ' €')); tt.appendChild(el('td')); tt.appendChild(el('td'));
+    tt.appendChild(el('td', null, T.h > 0 ? fmtN(T.e / T.h, 2) : '–')); tt.appendChild(el('td')); tt.appendChild(el('td', null, fmtN(T.e, 2) + ' €')); tt.appendChild(el('td')); tt.appendChild(el('td'));
     tb.appendChild(tt); t.appendChild(tb); wrap.appendChild(t);
     var pn = el('div', 'panel'); pn.appendChild(wrap); body.appendChild(pn);
     var n = el('p', 'dim', 'Čas od–do je vrátane obeda, hodiny netto po jeho odpočítaní. Výplata netto bez odvodov a dane. Pri dňoch s vypočítanou odmenou platí suma zo schválenia; ostatné dni sú predbežne (hodiny × sadzba × plnenie, alebo ručná hodinovka ✎). Meno na listine môžete prepísať – rovnaké meno pri dvoch pracovníkoch ich zlúči do jedného riadku (napr. dve podoby mena z formulárov); evidencia ani záznamy sa tým nemenia.');
@@ -2249,7 +2260,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           var t = el('div', 'stat'); t.appendChild(paint(el('b', null, x[0]), x[2])); t.appendChild(el('span', null, x[1])); st.appendChild(t);
         });
         col.appendChild(st);
-        var hd = el('div', 'prow ph'); ['Strihač', '', 'Plnenie', 'Rady', 'Hod.', odLab, '€/h'].forEach(function(t){ hd.appendChild(el('span', null, t)); }); col.appendChild(hd);
+        var hd = el('div', 'prow ph'); ['Strihač', '', 'Plnenie', 'Rady', 'Hod.', odLab, '€/h', 'ČM/h'].forEach(function(t){ var sp = el('span', null, t); if (t === 'ČM/h') sp.title = 'Čistá mzda/h vrátane 1 € príplatku'; hd.appendChild(sp); }); col.appendChild(hd);
         function prow(name, p, o, cls){
           var row = el('div', 'prow' + (cls ? ' ' + cls : ''));
           var nm;
@@ -2277,12 +2288,22 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
             inp.setAttribute('aria-label', 'Hodinovka €/h – ' + p.meno);
             row.appendChild(inp);
           }
+          (function(){
+            var cmv = null, eff = o.e !== null && p.hodiny > 0 ? o.e / p.hodiny : null;
+            if (cls){ var sh = 0, sw = 0; gl.forEach(function(q){ var v = cmOf(q.meno); if (v !== null && q.hodiny > 0){ sh += q.hodiny; sw += v * q.hodiny; } }); cmv = sh > 0 ? sw / sh : null; }
+            else cmv = cmOf(p.meno);
+            var cs = el('span', 'cmh', cmv === null ? '–' : fmtN(cmv, 2));
+            if (cmv !== null && eff !== null){ var df = eff - cmv; cs.style.color = df >= -0.005 ? 'var(--good)' : 'var(--low)'; cs.style.fontWeight = '600';
+              cs.title = 'Čistá mzda/h vrátane 1 € príplatku: ' + fmtN(cmv, 2) + ' €/h' + (cls ? ' (priemer podľa hodín)' : '') + '. Výkon: ' + fmtN(eff, 2) + ' €/h (' + (df >= 0 ? '+' : '') + fmtN(df, 2) + ' €/h).'; }
+            else cs.title = cmv === null ? 'Čistá mzda/h vrátane 1 € príplatku nie je zadaná (záložka Výplaty).' : 'Čistá mzda/h vrátane 1 € príplatku: ' + fmtN(cmv, 2) + ' €/h';
+            row.appendChild(cs);
+          })();
           col.appendChild(row);
           if (!cls && PD.has(cur + '|' + c + '|' + nameKey(name))) col.appendChild(pdetail(name, c));
         }
         gl.forEach(function(p){ prow(p.meno, p, odm(p)); });
         prow('Spolu', gt, go, 'ps');
-        var sc = el('div', 'scale'); sc.style.gridTemplateColumns = 'minmax(78px,140px) minmax(28px,1fr) 46px 40px 48px 70px 62px'; sc.style.gap = '6px';
+        var sc = el('div', 'scale'); sc.style.gridTemplateColumns = 'minmax(78px,140px) minmax(28px,1fr) 46px 40px 48px 70px 62px 52px'; sc.style.gap = '6px';
         sc.appendChild(el('span')); var ax = el('div', 'ax');
         var s100 = el('span', null, '100 % = norma'); s100.style.left = (1 / maxP * 100) + '%'; ax.appendChild(s100); sc.appendChild(ax); col.appendChild(sc);
         duo.appendChild(col);
@@ -2297,6 +2318,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         ? 'Odmena = odmena vypočítaná pri schválení (hodiny × sadzba × plnenie), netto bez odvodov a dane; €/h = výkonnostná hodinovka.'
         : '* Predbežná odmena netto = hodiny × sadzba (' + (snapRate === null ? 'nie je nastavená' : fmtN(snapRate, 2) + ' €/h') + ') × plnenie, bez odvodov a dane; €/h = ako im vychádza hodinovka. Záväzná je až po schválení dňa a výpočte odmeny.')
         + ' Stĺpec €/h sa dá prepísať pre každého strihača zvlášť: odmena za deň = hodiny netto × zadaná hodinovka; prázdne pole = hodinovka podľa výkonu (sivá).'
+        + ' ČM/h = čistá mzda/h vrátane 1 € príplatku (bežná hodinová mzda; zadáva sa v záložke Výplaty) – zelená, ak výkon €/h je aspoň taký, červená, ak je nižší.'
         + ' „!“ = časť hodín bez normy, za ňu odmena nie je. Farba ukazuje, ako ďaleko je výkon od normy (tmavozelená = rýchlejšie).';
       box.appendChild(el('p', 'dim', note)).style.fontSize = '12px';
     }
@@ -2654,8 +2676,13 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       var doc = { mapa: Object.assign({}, vyMap()) };
       orig.forEach(function(o){ if (!v || v === o) delete doc.mapa[nameKey(o)]; else doc.mapa[nameKey(o)] = v; });
       S.vyplaty.set('mena', doc); queue('vmena', function(){ return db.doc('vyplaty/mena').set(doc); }); renderVyp(); }
+    if (t.classList.contains('vycm')){ if (!db) return; var orig2 = JSON.parse(t.dataset.orig || '[]'), pn = parseNum(t.value); t.blur();
+      if (!pn.ok || (pn.v !== null && (pn.v < 0 || pn.v > 100))){ renderVyp(); return; }
+      var doc2 = { mapa: Object.assign({}, cmMap()) };
+      orig2.forEach(function(o){ if (pn.v === null) delete doc2.mapa[nameKey(o)]; else doc2.mapa[nameKey(o)] = Math.round(pn.v * 100) / 100; });
+      S.vyplaty.set('cm', doc2); queue('vcm', function(){ return db.doc('vyplaty/cm').set(doc2); }); renderVyp(); }
   });
-  $('#viewVyp').addEventListener('keydown', function(e){ if (e.key === 'Enter' && e.target.classList.contains('vyn')) e.target.blur(); });
+  $('#viewVyp').addEventListener('keydown', function(e){ if (e.key === 'Enter' && (e.target.classList.contains('vyn') || e.target.classList.contains('vycm'))) e.target.blur(); });
   $('#viewVyp').addEventListener('click', function(e){
     var b = e.target.closest('button'); if (!b) return;
     if (b.dataset.vye){ vyExport(b.dataset.vye, b); return; }
