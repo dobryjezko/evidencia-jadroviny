@@ -3242,7 +3242,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     $('#admDump').addEventListener('click', function(){
       msg('admDataMsg', 'Pripravujem zálohu…');
       buildExport().then(function(out){
-        var t = JSON.stringify(out), SZ = 30000;
+        var t = JSON.stringify(out), SZ = 2000000;
         DUMP.parts = []; for (var i = 0; i < t.length; i += SZ) DUMP.parts.push(t.slice(i, i + SZ));
         DUMP.i = 0; DUMP.len = t.length;
         return crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)).then(function(h){
