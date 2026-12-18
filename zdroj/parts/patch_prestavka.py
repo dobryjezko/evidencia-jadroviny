@@ -42,3 +42,7 @@ R.append(("""  function calcDay(d, onlyPid, onlyRid){""",
 R.append(("""Hodiny sú po odpočítaní obednej prestávky (' + fmtN(isNum(S.nast.prestavka_h) ? S.nast.prestavka_h : 0, 1) + ' h na osobu a deň)""",
 """Hodiny sú po odpočítaní obednej prestávky (' + fmtN(isNum(S.nast.prestavka_h) ? S.nast.prestavka_h : 0, 1) + ' h v čase 11:30–12:00, len pri aspoň 6 h práce za deň)"""))
 R.append(("""Obedná prestávka (h na osobu a deň)<input""", """Obedná prestávka (h, 11:30–12:00, od 6 h práce)<input"""))
+# Premenovanie stĺpca (Jozef 18. 12. 2026)
+R.append(("""'Norma teraz h/ha', 'Norma podľa skutočnosti h/ha']""", """'Norma teraz h/ha', 'Skutočne odpracované h/ha']"""))
+R.append(("""Stĺpec „Norma podľa skutočnosti“ je""", """Stĺpec „Skutočne odpracované h/ha“ je"""))
+R.append(("""Percento pri norme podľa skutočnosti ukazuje""", """Percento pri skutočne odpracovaných h/ha ukazuje"""))

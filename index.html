@@ -549,7 +549,7 @@ table.vkt{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeri
     </div>
     <div class="panel vk" id="vykon">
       <h2>Výkon na parcelách za obdobie</h2>
-      <p class="dim vkintro">Ako rýchlo sa na parcele a odrode reže v skutočnosti oproti norme. Stĺpec „Norma podľa skutočnosti“ je počet h/ha, pri ktorom by plnenie za vybrané obdobie vyšlo presne 100 %. Normu môžete prepísať priamo v stĺpci „Norma teraz“ alebo prevziať tlačidlom „použiť“; zmena sa hneď uloží a prepočíta aj prehľad dňa.</p>
+      <p class="dim vkintro">Ako rýchlo sa na parcele a odrode reže v skutočnosti oproti norme. Stĺpec „Skutočne odpracované h/ha“ je počet h/ha, pri ktorom by plnenie za vybrané obdobie vyšlo presne 100 %. Normu môžete prepísať priamo v stĺpci „Norma teraz“ alebo prevziať tlačidlom „použiť“; zmena sa hneď uloží a prepočíta aj prehľad dňa.</p>
       <div class="vkctl">
         <label class="f">Od<input type="date" id="vkOd"></label>
         <label class="f">Do<input type="date" id="vkDo"></label>
@@ -1254,7 +1254,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     if (!agg.size){ box.appendChild(el('p', 'empty', days.length ? 'Vo vybranom období nie je žiadna práca s rezom ' + (VK.cast || '') + '.' : 'Vo vybranom období nie sú žiadne záznamy.')); return; }
     function pc(v){ var p = el('span', null, fmtPct(v)); if (v !== null && v !== undefined){ p.style.color = v >= 1 ? 'var(--good)' : v >= 0.9 ? 'var(--mid)' : 'var(--low)'; p.style.fontWeight = '700'; } return p; }
     var wrap = el('div', 'vkwrap'), t = el('table', 'vkt'), th = el('thead'), hr = el('tr');
-    ['Parcela · odroda', 'Rez', 'Dni', 'Ľudí', 'Rady', 'Hod. netto', 'h/rad skutočne', 'h/rad norma', 'Plnenie', 'Norma teraz h/ha', 'Norma podľa skutočnosti h/ha'].forEach(function(x){ hr.appendChild(el('th', null, x)); });
+    ['Parcela · odroda', 'Rez', 'Dni', 'Ľudí', 'Rady', 'Hod. netto', 'h/rad skutočne', 'h/rad norma', 'Plnenie', 'Norma teraz h/ha', 'Skutočne odpracované h/ha'].forEach(function(x){ hr.appendChild(el('th', null, x)); });
     th.appendChild(hr); t.appendChild(th);
     var tb = el('tbody');
     sortedParcels().forEach(function(p){
@@ -1303,7 +1303,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       });
     });
     t.appendChild(tb); wrap.appendChild(t); box.appendChild(wrap);
-    var n = el('p', 'dim', 'Obdobie: ' + days.length + ' ' + (days.length === 1 ? 'deň' : days.length < 5 ? 'dni' : 'dní') + (VK.schv ? ' (len schválené)' : '') + '. Hodiny sú netto po odpočítaní obednej prestávky; pri dvojici sa počítajú obom, rady raz. „Malá vzorka“ = menej ako 3 rady – číslo je orientačné. Percento pri norme podľa skutočnosti ukazuje, o koľko by sa norma zmenila.');
+    var n = el('p', 'dim', 'Obdobie: ' + days.length + ' ' + (days.length === 1 ? 'deň' : days.length < 5 ? 'dni' : 'dní') + (VK.schv ? ' (len schválené)' : '') + '. Hodiny sú netto po odpočítaní obednej prestávky; pri dvojici sa počítajú obom, rady raz. „Malá vzorka“ = menej ako 3 rady – číslo je orientačné. Percento pri skutočne odpracovaných h/ha ukazuje, o koľko by sa norma zmenila.');
     n.style.cssText = 'font-size:12px;margin:8px 0 0'; box.appendChild(n);
   }
   function vkSetNorm(pid, rid, cast, v){
