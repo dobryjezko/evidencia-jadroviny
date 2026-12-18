@@ -18,6 +18,10 @@
     <button class="btn ghost" type="button" id="admExport">Exportovať dáta (JSON)</button>
     <label class="btn ghost" style="cursor:pointer">Importovať JSON…<input type="file" id="admImport" accept=".json,application/json" hidden></label>
   </div>
+  <details style="margin-top:10px"><summary style="font-size:14px">Vložiť dáta ako text (JSON)</summary>
+    <textarea id="admImportText" rows="5" style="width:100%;margin-top:8px;font:12px monospace" placeholder='{"format":"evidencia-jadroviny-export","kolekcie":{...}}'></textarea>
+    <button class="btn ghost" type="button" id="admImportTextBtn" style="margin-top:6px">Importovať vložený text</button>
+  </details>
   <p class="msg" id="admDataMsg" hidden></p>
 </dialog>
 <script>
@@ -92,7 +96,14 @@
     /* import */
     $('#admImport').addEventListener('change', function(){
       var f = this.files[0]; this.value = ''; if (!f) return;
-      f.text().then(function(t){
+      f.text().then(runImport);
+    });
+    $('#admImportTextBtn').addEventListener('click', function(){
+      var t = $('#admImportText').value.trim(); if (!t){ msg('admDataMsg', 'Pole je prázdne.', true); return; }
+      runImport(t).then(function(){ if (/^Importovaných/.test($('#admDataMsg').textContent)) $('#admImportText').value = ''; });
+    });
+    function runImport(t){
+      return Promise.resolve().then(function(){
         var j = JSON.parse(t);
         if (!j || !j.kolekcie) throw new Error('Súbor nemá tvar exportu evidencie (chýba „kolekcie“).');
         var ops = [], counts = [];
@@ -111,7 +122,7 @@
           return b.commit();
         }); }, Promise.resolve()).then(function(){ msg('admDataMsg', 'Importovaných ' + ops.length + ' dokumentov (' + counts.join(', ') + ').'); });
       }).catch(function(e){ msg('admDataMsg', (e && e.code ? errText(e) : 'Import zlyhal: ' + (e && e.message ? e.message : e)), true); });
-    });
+    }
   });
 })();
 </script>
