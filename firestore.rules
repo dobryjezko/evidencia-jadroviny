@@ -67,5 +67,16 @@ service cloud.firestore {
       allow read: if canMoney();
       allow write: if isAdmin();
     }
+    // fotky formulárov: nahráva správca a zapisovateľ, stav a mazanie len správca
+    match /fotky/{id} {
+      allow read: if canRead();
+      allow create: if isWriter();
+      allow update, delete: if isAdmin();
+    }
+    match /fotky_data/{id} {
+      allow read: if canRead();
+      allow create: if isWriter() && request.resource.data.img is string && request.resource.data.img.size() < 1000000;
+      allow update, delete: if isAdmin();
+    }
   }
 }

@@ -1,0 +1,123 @@
+<dialog class="adm" id="fot">
+  <button class="lnk close" type="button" data-fotclose>Zavrieť</button>
+  <h2>Fotky formulárov</h2>
+  <div id="fotUp">
+    <p class="dim" style="font-size:13px;margin:0 0 8px">Odfoťte vyplnený formulár ZR-JAD-DEN celý, rovno zhora a ostro. Fotka sa uloží k evidencii so stavom „čaká na prepis“; záznamy z nej sa do evidencie dostanú po prepise a kontrole.</p>
+    <div class="grid">
+      <label class="f">Dátum formulára<input id="fDate" type="date"></label>
+      <label class="f">Poznámka (tím, list A/B…)<input id="fPozn" type="text" autocomplete="off" placeholder="napr. vrchári, list A"></label>
+      <label class="btn" style="cursor:pointer;text-align:center">Vybrať alebo odfotiť…<input type="file" id="fFile" accept="image/*" multiple hidden></label>
+    </div>
+    <p class="msg" id="fMsg" hidden></p>
+  </div>
+  <h3>Nahraté fotky</h3>
+  <div class="vkbtn" style="margin-bottom:8px">
+    <button type="button" class="chip" data-ff="caka" aria-pressed="true">Čakajú na prepis</button>
+    <button type="button" class="chip" data-ff="vsetky" aria-pressed="false">Všetky</button>
+  </div>
+  <div id="fList"></div>
+  <div id="fView" hidden style="margin-top:12px">
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:6px"><b id="fViewT"></b><button class="lnk" type="button" id="fViewClose">Zavrieť náhľad</button><a class="lnk" id="fViewDl" download>Stiahnuť</a></div>
+    <img id="fViewImg" alt="Fotka formulára" style="max-width:100%;border:1px solid var(--line);border-radius:8px">
+  </div>
+</dialog>
+<style>
+.fl{display:grid;grid-template-columns:64px 1fr auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+.fl img{width:64px;height:64px;object-fit:cover;border-radius:6px;border:1px solid var(--line);cursor:pointer;background:var(--surface)}
+.fl .st{font-size:12px;border-radius:999px;padding:1px 8px;border:1px solid var(--line);margin-left:6px}
+.fl .st.caka{background:var(--warn-bg);border-color:var(--warn-line);color:var(--warn-fg)}
+.fl .st.ok{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.fl .act{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+</style>
+<script>
+(function(){
+  'use strict';
+  function $(s){ return document.querySelector(s); }
+  function el(t, c, x){ var e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; }
+  function msg(t, err){ var m = $('#fMsg'); m.textContent = t || ''; m.hidden = !t; m.classList.toggle('err', !!err); }
+  function today(){ var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  function dsk(d){ var p = String(d || '').split('-'); return p.length === 3 ? (+p[2]) + '. ' + (+p[1]) + '. ' + p[0] : (d || '–'); }
+  var MAXB = 900000;   /* dokument Firestore má limit 1 MB */
+
+  function loadImg(file){
+    return new Promise(function(res, rej){
+      var u = URL.createObjectURL(file), im = new Image();
+      im.onload = function(){ res(im); setTimeout(function(){ URL.revokeObjectURL(u); }, 1000); };
+      im.onerror = function(){ URL.revokeObjectURL(u); rej(new Error('Súbor ' + file.name + ' sa nedá otvoriť ako obrázok (formát HEIC skúste odfotiť znova alebo uložiť ako JPG).')); };
+      im.src = u;
+    });
+  }
+  function toJpeg(im, maxSide, q){
+    var w = im.naturalWidth, h = im.naturalHeight, s = Math.min(1, maxSide / Math.max(w, h));
+    var c = document.createElement('canvas'); c.width = Math.round(w * s); c.height = Math.round(h * s);
+    var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
+    return { url: c.toDataURL('image/jpeg', q), w: c.width, h: c.height };
+  }
+  function compress(im){
+    var tries = [[2400, 0.82], [2200, 0.75], [2000, 0.7], [1800, 0.65], [1600, 0.6], [1400, 0.55]];
+    for (var i = 0; i < tries.length; i++){ var r = toJpeg(im, tries[i][0], tries[i][1]); if (r.url.length <= MAXB) return r; }
+    throw new Error('Fotka je príliš veľká ani po zmenšení.');
+  }
+
+  document.addEventListener('ev-ready', function(ev){
+    var ctx = ev.detail, fs = window.EV.fs, dlg = $('#fot'), unsub = null, rows = [], filt = 'caka';
+    var canUp = ctx.rola === 'admin' || ctx.rola === 'zapisovatel', isAdmin = ctx.rola === 'admin';
+    var a = $('#acct'); if (a){ var b = el('button', 'lnk', 'Fotky formulárov'); b.type = 'button'; b.id = 'fotOpen'; a.insertBefore(b, a.querySelector('.rola').nextSibling); }
+    $('#fotUp').hidden = !canUp;
+    $('#fDate').value = today();
+    $('#fotOpen').addEventListener('click', function(){
+      dlg.showModal();
+      if (!unsub) unsub = fs.collection('fotky').onSnapshot(function(s){ rows = s.docs.map(function(d){ var o = d.data(); o.id = d.id; return o; }); render(); }, function(e){ $('#fList').textContent = 'Fotky sa nepodarilo načítať (' + (e.code || e) + ').'; });
+    });
+    dlg.addEventListener('click', function(e){
+      if (e.target.closest('[data-fotclose]')) dlg.close();
+      var f = e.target.closest('[data-ff]'); if (f){ filt = f.dataset.ff; dlg.querySelectorAll('[data-ff]').forEach(function(x){ x.setAttribute('aria-pressed', String(x === f)); }); render(); }
+    });
+    $('#fViewClose').addEventListener('click', function(){ $('#fView').hidden = true; $('#fViewImg').removeAttribute('src'); });
+
+    $('#fFile').addEventListener('change', function(){
+      var files = Array.from(this.files || []); this.value = ''; if (!files.length) return;
+      var datum = $('#fDate').value, pozn = $('#fPozn').value.trim();
+      if (!datum){ msg('Vyplňte dátum formulára.', true); return; }
+      var n = 0;
+      files.reduce(function(p, file, i){ return p.then(function(){
+        msg('Spracúvam a nahrávam fotku ' + (i + 1) + ' z ' + files.length + '…');
+        return loadImg(file).then(function(im){
+          var big = compress(im), th = toJpeg(im, 240, 0.6);
+          var id = datum.replace(/-/g, '') + '_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+          var meta = { datum: datum, poznamka: pozn, subor: file.name, nahrane: new Date().toISOString(), nahral: ctx.email, nahral_meno: ctx.meno, stav: 'caka', w: big.w, h: big.h, velkost: big.url.length, nahlad: th.url };
+          var bt = fs.batch(); bt.set(fs.doc('fotky/' + id), meta); bt.set(fs.doc('fotky_data/' + id), { img: big.url }); return bt.commit().then(function(){ n++; });
+        });
+      }); }, Promise.resolve()).then(function(){ msg('Nahraté: ' + n + (n === 1 ? ' fotka' : n < 5 ? ' fotky' : ' fotiek') + ' (' + dsk(datum) + '). Čakajú na prepis.'); $('#fPozn').value = ''; }, function(e){ msg((n ? 'Nahraté ' + n + ', potom chyba: ' : 'Chyba: ') + (e.code === 'permission-denied' ? 'Na nahrávanie nemáte oprávnenie.' : (e.message || e)), true); });
+    });
+
+    function render(){
+      var box = $('#fList'); box.textContent = '';
+      var list = rows.filter(function(r){ return filt === 'vsetky' || r.stav !== 'prepisane'; }).sort(function(a, b){ return (b.datum || '').localeCompare(a.datum || '') || (b.nahrane || '').localeCompare(a.nahrane || ''); });
+      if (!list.length){ box.appendChild(el('p', 'dim', filt === 'caka' ? 'Žiadne fotky nečakajú na prepis.' : 'Zatiaľ žiadne fotky.')); return; }
+      list.forEach(function(r){
+        var row = el('div', 'fl'), im = el('img'); im.src = r.nahlad || ''; im.alt = 'Náhľad'; im.addEventListener('click', function(){ openView(r); }); row.appendChild(im);
+        var mid = el('div'); var t = el('b', null, dsk(r.datum)); mid.appendChild(t);
+        var st = el('span', 'st ' + (r.stav === 'prepisane' ? 'ok' : 'caka'), r.stav === 'prepisane' ? 'prepísané' : 'čaká na prepis'); mid.appendChild(st);
+        var d2 = el('div', 'dim', (r.poznamka ? r.poznamka + ' · ' : '') + 'nahral ' + (r.nahral_meno || r.nahral || '?') + ' · ' + new Date(r.nahrane).toLocaleString('sk-SK', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }));
+        d2.style.fontSize = '12px'; mid.appendChild(d2); row.appendChild(mid);
+        var act = el('div', 'act'), o = el('button', 'lnk', 'Otvoriť'); o.type = 'button'; o.addEventListener('click', function(){ openView(r); }); act.appendChild(o);
+        if (isAdmin){
+          var m = el('button', 'lnk', r.stav === 'prepisane' ? 'Vrátiť na prepis' : 'Označiť ako prepísané'); m.type = 'button';
+          m.addEventListener('click', function(){ fs.doc('fotky/' + r.id).update({ stav: r.stav === 'prepisane' ? 'caka' : 'prepisane', zmenene: new Date().toISOString() }).catch(function(e){ alert('Chyba: ' + (e.code || e)); }); });
+          act.appendChild(m);
+          var x = el('button', 'lnk danger', 'Zmazať'); x.type = 'button';
+          x.addEventListener('click', function(){ if (!confirm('Zmazať fotku z ' + dsk(r.datum) + '? Nedá sa vrátiť.')) return; var bt = fs.batch(); bt.delete(fs.doc('fotky/' + r.id)); bt.delete(fs.doc('fotky_data/' + r.id)); bt.commit().catch(function(e){ alert('Chyba: ' + (e.code || e)); }); });
+          act.appendChild(x);
+        }
+        row.appendChild(act); box.appendChild(row);
+      });
+    }
+    function openView(r){
+      $('#fView').hidden = false; $('#fViewT').textContent = dsk(r.datum) + (r.poznamka ? ' · ' + r.poznamka : ''); $('#fViewImg').src = r.nahlad || '';
+      fs.doc('fotky_data/' + r.id).get().then(function(s){ var d = s.exists ? s.data() : null; if (d && d.img){ $('#fViewImg').src = d.img; var dl = $('#fViewDl'); dl.href = d.img; dl.download = 'formular_' + r.datum + '_' + r.id + '.jpg'; } });
+      $('#fView').scrollIntoView({ behavior: 'smooth' });
+    }
+  });
+})();
+</script>

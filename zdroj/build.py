@@ -36,6 +36,6 @@ src = src.replace('Otvorte stránku v claude.ai.'.encode(), 'Skúste iný prehli
 
 # 5. správa používateľov a dát na koniec
 i = src.rfind(b'</body>')
-src = src[:i] + P('admin.html') + src[i:]
+src = src[:i] + P('admin.html') + P('fotky.html') + src[i:]
 open(out, 'wb').write(src)
 print('ok', len(src))
