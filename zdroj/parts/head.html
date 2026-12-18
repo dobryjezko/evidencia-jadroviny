@@ -26,7 +26,7 @@ dialog.adm::backdrop{background:rgba(0,0,0,.4)}
 .adm .close{float:right}
 .adm code{background:var(--accent-soft);padding:2px 6px;border-radius:4px;user-select:all}
 /* role: čo kto nevidí */
-body:not([data-rola="admin"]) #dayline .btn,
+body[data-rola^="citatel"] #dayline .btn,
 body:not([data-rola="admin"]) [data-act="calc"],
 body:not([data-rola="admin"]) [data-act="recalc"],
 body:not([data-rola="admin"]) [data-act="deldemo"],

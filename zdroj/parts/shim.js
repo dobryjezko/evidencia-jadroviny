@@ -94,7 +94,8 @@
   function lockInputs(rola){
     if (rola === 'admin') return;
     /* zapisovateľ smie meniť záznamy, normy a sadzby parciel, mená na listine a ručné hodinovky; nie nastavenia a výpočet odmeny */
-    var sel = ['.settings input', '#ratebox input', '#ratebox button'];
+    var sel = ['.settings input', '#ratebox input'];
+    if (rola !== 'zapisovatel') sel.push('#ratebox button');
     if (/^citatel/.test(rola)) sel = sel.concat(['#plist input', '#plist select', '#plist button', 'input.vknorm', 'input.vyn', 'input.eurh', '#rec input', '#rec select', '#rec button', '#rec textarea']);
     var q = sel.join(','), nomoney = rola === 'citatel';
     function run(){
@@ -103,6 +104,7 @@
       if (rola === 'zapisovatel'){
         var paid = /odmena vypočítaná/.test((document.querySelector('#dayline') || {}).textContent || '');
         document.querySelectorAll('input.eurh').forEach(function(x){ if (x.disabled !== paid){ x.disabled = paid; x.title = paid ? 'Odmena dňa je už vypočítaná – mení ju správca' : ''; } });
+        document.querySelectorAll('#dayline [data-act="unlock"]').forEach(function(x){ x.hidden = paid; });
       }
       if (!nomoney) return;
       /* čitateľ bez miezd: skryť dlaždice a stĺpce s peniazmi */
@@ -176,13 +178,13 @@
             if (col === 'dni'){
               var b = fs.batch(), od = obj.odmena; delete obj.odmena;
               b.set(fs.doc('dni/' + id), obj);
-              if (od) b.set(fs.doc('odmeny/' + id), { odmena: od }); else b.delete(fs.doc('odmeny/' + id));
+              if (od) b.set(fs.doc('odmeny/' + id), { odmena: od }); else if (ctx.rola === 'admin') b.delete(fs.doc('odmeny/' + id));
               return b.commit();
             }
             return fs.doc(path).set(obj);
           },
           delete: function(){
-            if (col === 'dni'){ var b = fs.batch(); b.delete(fs.doc('dni/' + id)); b.delete(fs.doc('odmeny/' + id)); return b.commit(); }
+            if (col === 'dni'){ var b = fs.batch(); b.delete(fs.doc('dni/' + id)); if (ctx.rola === 'admin') b.delete(fs.doc('odmeny/' + id)); return b.commit(); }
             return fs.doc(path).delete();
           }
         };

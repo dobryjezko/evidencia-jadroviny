@@ -50,9 +50,10 @@ service cloud.firestore {
       allow read: if canRead();
       allow write: if isAdmin();
     }
+    // schválenie dňa: správca vždy, zapisovateľ len kým správca nevypočítal odmenu
     match /dni/{id} {
       allow read: if canRead();
-      allow write: if isAdmin();
+      allow write: if isAdmin() || (isWriter() && !exists(/databases/$(database)/documents/odmeny/$(id)));
     }
     // peniaze: odmeny, ručné hodinovky, mená na výplatnej listine
     match /odmeny/{id} {
