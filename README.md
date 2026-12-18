@@ -9,8 +9,8 @@ Webová evidencia zimného rezu jabloní a hrušiek (záznamy strihačov, plneni
 
 | Rola | Čo môže |
 |---|---|
-| správca (`admin`) | všetko: výpočet odmeny, normy a sadzby, používatelia, import/export |
-| zapisovateľ (`zapisovatel`) | pridáva a upravuje záznamy v neschválených dňoch, pridáva strihačov, mení normy a sadzby parciel, mená na výplatnej listine a ručné hodinovky (nie v dni s vypočítanou odmenou); schvaľuje a odomyká dni (kým správca nevypočíta odmenu); exporty (denný PDF výkaz, výplatná listina, pásky, CSV, Excel); fotky formulárov |
+| správca (`admin`) | všetko vrátane používateľov, obednej prestávky a mazania fotiek |
+| zapisovateľ (`zapisovatel`) | záznamy (v neschválených dňoch), strihači, normy a sadzby parciel, základná sadzba, schvaľovanie a odomykanie dní, výpočet odmeny, ručné hodinovky, mená na listine, všetky exporty, nahrávanie fotiek |
 | čitateľ (`citatel`) | len prezerá výkon a plnenie, bez odmien, sadzieb a výplat |
 | čitateľ s mzdami (`citatel_mzdy`) | len prezerá, vrátane odmien a výplat |
 | zablokovaný (`zablokovany`) | bez prístupu |

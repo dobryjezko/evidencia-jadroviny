@@ -93,19 +93,13 @@
   /* polia, ktoré daná rola nesmie meniť (pravidlá databázy zápis aj tak odmietnu) */
   function lockInputs(rola){
     if (rola === 'admin') return;
-    /* zapisovateľ smie meniť záznamy, normy a sadzby parciel, mená na listine a ručné hodinovky; nie nastavenia a výpočet odmeny */
-    var sel = ['.settings input', '#ratebox input'];
-    if (rola !== 'zapisovatel') sel.push('#ratebox button');
-    if (/^citatel/.test(rola)) sel = sel.concat(['#plist input', '#plist select', '#plist button', 'input.vknorm', 'input.vyn', 'input.eurh', '#rec input', '#rec select', '#rec button', '#rec textarea']);
+    /* zapisovateľ smie všetko okrem obednej prestávky a správy používateľov; čitatelia nič nemenia */
+    var sel = /^citatel/.test(rola)
+      ? ['.settings input', '#ratebox input', '#ratebox button', '#plist input', '#plist select', '#plist button', 'input.vknorm', 'input.vyn', 'input.eurh', '#rec input', '#rec select', '#rec button', '#rec textarea']
+      : ['#setBreak'];
     var q = sel.join(','), nomoney = rola === 'citatel';
     function run(){
-      document.querySelectorAll(q).forEach(function(x){ if (!x.disabled){ x.disabled = true; x.title = 'Iba správca'; } });
-      /* zapisovateľ: hodinovku nemení v dni, kde správca už vypočítal odmenu (tá je uzamknutá v schválení) */
-      if (rola === 'zapisovatel'){
-        var paid = /odmena vypočítaná/.test((document.querySelector('#dayline') || {}).textContent || '');
-        document.querySelectorAll('input.eurh').forEach(function(x){ if (x.disabled !== paid){ x.disabled = paid; x.title = paid ? 'Odmena dňa je už vypočítaná – mení ju správca' : ''; } });
-        document.querySelectorAll('#dayline [data-act="unlock"]').forEach(function(x){ x.hidden = paid; });
-      }
+      document.querySelectorAll(q).forEach(function(x){ if (!x.disabled){ x.disabled = true; x.title = x.id === 'setBreak' ? 'Iba správca' : 'Len na čítanie'; } });
       if (!nomoney) return;
       /* čitateľ bez miezd: skryť dlaždice a stĺpce s peniazmi */
       document.querySelectorAll('.stat,.bltile').forEach(function(t){ if (/odmen|€/i.test(t.textContent) && !t.classList.contains('nomoney')) t.classList.add('nomoney'); });
@@ -178,13 +172,13 @@
             if (col === 'dni'){
               var b = fs.batch(), od = obj.odmena; delete obj.odmena;
               b.set(fs.doc('dni/' + id), obj);
-              if (od) b.set(fs.doc('odmeny/' + id), { odmena: od }); else if (ctx.rola === 'admin') b.delete(fs.doc('odmeny/' + id));
+              if (od) b.set(fs.doc('odmeny/' + id), { odmena: od }); else if (ctx.rola === 'admin' || ctx.rola === 'zapisovatel') b.delete(fs.doc('odmeny/' + id));
               return b.commit();
             }
             return fs.doc(path).set(obj);
           },
           delete: function(){
-            if (col === 'dni'){ var b = fs.batch(); b.delete(fs.doc('dni/' + id)); if (ctx.rola === 'admin') b.delete(fs.doc('odmeny/' + id)); return b.commit(); }
+            if (col === 'dni'){ var b = fs.batch(); b.delete(fs.doc('dni/' + id)); if (ctx.rola === 'admin' || ctx.rola === 'zapisovatel') b.delete(fs.doc('odmeny/' + id)); return b.commit(); }
             return fs.doc(path).delete();
           }
         };

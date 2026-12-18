@@ -1,6 +1,9 @@
 rules_version = '2';
 // Evidencia zimného rezu jadrovín – Danubius Fruct
 // Role (users/{uid}.rola): admin, zapisovatel, citatel, citatel_mzdy, zablokovany
+//  admin        – všetko vrátane používateľov a obednej prestávky
+//  zapisovatel  – záznamy (v neschválených dňoch), strihači, normy a sadzby, schvaľovanie dní, odmeny, výplaty, fotky
+//  citatel      – len čítanie bez peňazí; citatel_mzdy – len čítanie vrátane odmien a výplat
 service cloud.firestore {
   match /databases/{database}/documents {
     function signed() { return request.auth != null; }
@@ -41,25 +44,27 @@ service cloud.firestore {
       allow read: if canRead();
       allow write: if isWriter();
     }
-    // normy, nastavenia a schválené dni mení len správca
+    // normy a sadzby parciel
     match /parcely/{id} {
       allow read: if canRead();
       allow write: if isWriter();
     }
+    // nastavenia: základnú sadzbu mení aj zapisovateľ, obednú prestávku len správca
     match /nastavenia/{id} {
       allow read: if canRead();
-      allow write: if isAdmin();
+      allow write: if isAdmin()
+        || (isWriter() && resource != null && request.resource.data.prestavka_h == resource.data.prestavka_h);
     }
-    // schválenie dňa: správca vždy, zapisovateľ len kým správca nevypočítal odmenu
+    // schválené dni a odmeny
     match /dni/{id} {
       allow read: if canRead();
-      allow write: if isAdmin() || (isWriter() && !exists(/databases/$(database)/documents/odmeny/$(id)));
+      allow write: if isWriter();
     }
-    // peniaze: odmeny, ručné hodinovky, mená na výplatnej listine
     match /odmeny/{id} {
       allow read: if canMoney();
-      allow write: if isAdmin();
+      allow write: if isWriter();
     }
+    // ručné hodinovky a mená na výplatnej listine
     match /mzdy/{id} {
       allow read: if canMoney();
       allow write: if isWriter();
