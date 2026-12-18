@@ -3149,6 +3149,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
   <div class="row2" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
     <button class="btn ghost" type="button" id="admExport">Exportovať dáta (JSON)</button>
     <label class="btn ghost" style="cursor:pointer">Importovať JSON…<input type="file" id="admImport" accept=".json,application/json" hidden></label>
+    <button class="btn ghost" type="button" id="admDump" title="Zobrazí celú evidenciu ako text po častiach (pre automatickú zálohu cez Claude)">Záloha ako text</button>
   </div>
   <details style="margin-top:10px"><summary style="font-size:14px">Vložiť dáta ako text (JSON)</summary>
     <textarea id="admImportText" rows="5" style="width:100%;margin-top:8px;font:12px monospace" placeholder='{"format":"evidencia-jadroviny-export","kolekcie":{...}}'></textarea>
@@ -3212,13 +3213,47 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     });
 
     /* export */
-    $('#admExport').addEventListener('click', function(){
-      msg('admDataMsg', 'Exportujem…');
+    function buildExport(){
       var out = { format: 'evidencia-jadroviny-export', verzia: 1, exportovane: new Date().toISOString(), kolekcie: {} };
-      Promise.all(COLS.concat(['odmeny']).map(function(c){ return fs.collection(c).get().then(function(s){ out.kolekcie[c] = s.docs.map(function(d){ return { id: d.id, data: d.data() }; }); }); })).then(function(){
+      return Promise.all(COLS.concat(['odmeny']).map(function(c){ return fs.collection(c).get().then(function(s){ out.kolekcie[c] = s.docs.map(function(d){ return { id: d.id, data: d.data() }; }); }); })).then(function(){
         var od = new Map(out.kolekcie.odmeny.map(function(x){ return [x.id, x.data.odmena]; }));
         out.kolekcie.dni.forEach(function(x){ if (od.has(x.id)) x.data.odmena = od.get(x.id); });
         delete out.kolekcie.odmeny;
+        return out;
+      });
+    }
+    /* záloha ako text: celý export po častiach v hlavnej stránke (číta ho naplánovaná úloha Claude cez prehliadač) */
+    var DUMP = { parts: [], i: 0, sha: '', len: 0 };
+    function showDump(){
+      var main = document.querySelector('main.wrap'), box = $('#evDump');
+      if (!box){ box = el('div', 'panel'); box.id = 'evDump'; main.appendChild(box); }
+      box.textContent = '';
+      var n = DUMP.parts.length, i = DUMP.i;
+      box.appendChild(el('p', null, 'ZALOHA evidencie · časť ' + (i + 1) + ' z ' + n + ' · dĺžka ' + DUMP.len + ' znakov · sha256 ' + DUMP.sha));
+      var pre = el('pre', null, '===ZALOHA-ZACIATOK ' + (i + 1) + '/' + n + '===\n' + DUMP.parts[i] + '\n===ZALOHA-KONIEC ' + (i + 1) + '/' + n + '===');
+      pre.style.cssText = 'white-space:pre-wrap;word-break:break-all;font-size:11px;max-height:240px;overflow:auto'; box.appendChild(pre);
+      var nx = el('button', 'btn', i + 1 < n ? 'Ďalšia časť (' + (i + 2) + '/' + n + ')' : 'Posledná časť'); nx.type = 'button'; nx.id = 'evDumpNext'; nx.disabled = i + 1 >= n;
+      nx.addEventListener('click', function(){ DUMP.i++; showDump(); });
+      var cl = el('button', 'lnk', 'Zavrieť zálohu'); cl.type = 'button'; cl.id = 'evDumpClose'; cl.style.marginLeft = '12px';
+      cl.addEventListener('click', function(){ box.remove(); DUMP.parts = []; });
+      box.appendChild(nx); box.appendChild(cl);
+      box.scrollIntoView();
+    }
+    $('#admDump').addEventListener('click', function(){
+      msg('admDataMsg', 'Pripravujem zálohu…');
+      buildExport().then(function(out){
+        var t = JSON.stringify(out), SZ = 30000;
+        DUMP.parts = []; for (var i = 0; i < t.length; i += SZ) DUMP.parts.push(t.slice(i, i + SZ));
+        DUMP.i = 0; DUMP.len = t.length;
+        return crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)).then(function(h){
+          DUMP.sha = Array.from(new Uint8Array(h)).map(function(b){ return b.toString(16).padStart(2, '0'); }).join('');
+          msg('admDataMsg', 'Záloha je zobrazená pod stránkou (' + DUMP.parts.length + ' častí).'); dlg.close(); showDump();
+        });
+      }).catch(function(e){ msg('admDataMsg', errText(e), true); });
+    });
+    $('#admExport').addEventListener('click', function(){
+      msg('admDataMsg', 'Exportujem…');
+      buildExport().then(function(out){
         var d = new Date().toISOString().slice(0, 10), n = 0; COLS.forEach(function(c){ n += out.kolekcie[c].length; });
         EV.saveFile('evidencia_jadroviny_export_' + d + '.json', new Blob([JSON.stringify(out, null, 1)], { type: 'application/json' }));
         msg('admDataMsg', 'Exportovaných ' + n + ' dokumentov.');
