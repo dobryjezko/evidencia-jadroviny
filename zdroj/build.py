@@ -12,6 +12,13 @@ def once(hay, needle):
     assert i >= 0 and hay.find(needle, i + 1) < 0, needle
     return i
 
+# 0. úpravy výpočtu
+ns = {}; exec(open('/home/claude/web/parts/patch_prestavka.py', encoding='utf8').read(), ns)
+for a, b in ns['R']:
+    a, b = a.encode(), b.encode()
+    assert src.count(a) == 1, a[:80]
+    src = src.replace(a, b)
+
 # 1. hlavička: Firebase knižnice + štýly
 i = once(src, b'</title>') + len(b'</title>')
 src = src[:i] + b'\n' + P('head.html') + src[i:]

@@ -544,7 +544,7 @@ table.vkt{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeri
   <section id="viewNormy" hidden>
     <div id="rateBanner" class="banner" hidden></div>
     <div class="settings">
-      <label class="f">Obedná prestávka (h na osobu a deň)<input id="setBreak" class="num" inputmode="decimal"></label>
+      <label class="f">Obedná prestávka (h, 11:30–12:00, od 6 h práce)<input id="setBreak" class="num" inputmode="decimal"></label>
       <label class="f">Základná sadzba (€/h)<input id="setRate" class="num" inputmode="decimal" placeholder="nie je nastavená"></label>
     </div>
     <div class="panel vk" id="vykon">
@@ -1328,7 +1328,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         var X = A[c], T = tot[c], ph = o.personH || 0;
         var rady = isNum(o.s.rady) ? o.s.rady : 0, h = 0, e = 0;
         o.members.forEach(function(m){
-          var hm = o.dur * (fct.get(nameKey(m)) || 0); h += hm;
+          var hm = segH(o, nameKey(m)); h += hm;
           var ov = eurhOf(d, m);
           if (ov !== null) e += hm * ov;
           else if (o.normH !== null && ph > 0 && o.info.rate !== null) e += o.info.rate * o.normH * hm / ph;
@@ -1471,7 +1471,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       r.segs.forEach(function(o){ o.members.forEach(function(m){ var k = nameKey(m), w = where.get(k) || { par: new Set(), cast: new Set(), iv: [] };
         var f = o.s.rid ? findRow(o.s.rid) : null; if (f){ w.par.add(f.p.nazov); (w.odr = w.odr || new Set()).add(f.r.odroda); } w.cast.add(o.s.cast);
         if (o.s.od && o.s.do) w.iv.push([o.s.od, o.s.do]);
-        var hm = o.dur * (fct.get(k) || 0), ph = o.personH || 0;
+        var hm = segH(o, k), ph = o.personH || 0;
         (w.seg = w.seg || []).push({ par: f ? f.p.nazov : '', odr: f ? f.r.odroda : '', cast: o.s.cast, h: hm, wt: (o.normH !== null && ph > 0 && o.info.rate !== null) ? o.info.rate * o.normH * hm / ph : 0 });
         where.set(k, w); }); });
       dayRecords(d).forEach(function(z){ (z.ine || []).forEach(function(x){ (z.strihaci || []).forEach(function(m){ var k = nameKey(m), w = where.get(k) || { par: new Set(), cast: new Set(), iv: [] };
@@ -1810,13 +1810,15 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     else perRad = val / rh;
     return { perRad: perRad, rate: rate, label: label, problem: problem };
   }
+  /* hodiny netto osoby k na úseku (po prestávke) */
+  function segH(o, k){ return o && o.netH && isNum(o.netH[k]) ? o.netH[k] : 0; }
   function calcDay(d, onlyPid, onlyRid){
     var zs = dayRecords(d), issues = [], segs = [], gross = new Map(), disp = new Map();
     zs.forEach(function(z, zi){
       (z.segmenty || []).forEach(function(s, i){
         var members = (s.clenovia && s.clenovia.length) ? s.clenovia : (z.strihaci || []);
         var a = th(s.od), b = th(s.do), dur = (a !== null && b !== null && b > a) ? b - a : 0;
-        var o = { z: z, s: s, i: i, members: members, dur: dur, warn: [] };
+        var o = { z: z, s: s, i: i, members: members, dur: dur, a: a, b: b, warn: [] };
         var tag = 'Záznam ' + (zi + 1) + ', úsek ' + (i + 1) + ': ';
         if (!dur) o.warn.push('Skontrolujte čas od–do.');
         if (!members.length) o.warn.push('Chýba meno strihača.');
@@ -1833,18 +1835,35 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       var a = th(x.od), b = th(x.do), dur = (a !== null && b !== null && b > a) ? b - a : 0;
       (z.strihaci || []).forEach(function(m){ var k = nameKey(m); gross.set(k, (gross.get(k) || 0) + dur); if (!disp.has(k)) disp.set(k, m); });
     }); });
-    var br = isNum(S.nast.prestavka_h) ? S.nast.prestavka_h : 0, factor = new Map();
-    gross.forEach(function(g, k){ factor.set(k, g > 0 ? Math.max(0, g - br) / g : 0); });
+    /* obedná prestávka: okno 11:30–12:00, len pri aspoň 6 h práce za deň */
+    var br = isNum(S.nast.prestavka_h) ? S.nast.prestavka_h : 0, factor = new Map(), W0 = 11.5, W1 = 12, MINH = 6;
+    function ovW(a, b){ return (a === null || b === null || !(b > a)) ? 0 : Math.max(0, Math.min(b, W1) - Math.max(a, W0)); }
+    var ivs = new Map();
+    function addIv(k, a, b){ if (a === null || b === null || !(b > a)) return; var l = ivs.get(k) || []; l.push([a, b]); ivs.set(k, l); }
+    segs.forEach(function(o){ o.members.forEach(function(m){ addIv(nameKey(m), o.a, o.b); }); });
+    zs.forEach(function(z){ (z.ine || []).forEach(function(x){ (z.strihaci || []).forEach(function(m){ addIv(nameKey(m), th(x.od), th(x.do)); }); }); });
+    var brk = new Map(), ovSum = new Map();
+    gross.forEach(function(g, k){
+      var l = (ivs.get(k) || []).map(function(v){ return [Math.max(v[0], W0), Math.min(v[1], W1)]; }).filter(function(v){ return v[1] > v[0]; }).sort(function(p, q){ return p[0] - q[0]; });
+      var u = 0, cs = null, ce = null; l.forEach(function(v){ if (cs === null || v[0] > ce){ if (cs !== null) u += ce - cs; cs = v[0]; ce = v[1]; } else ce = Math.max(ce, v[1]); }); if (cs !== null) u += ce - cs;
+      var s = 0; (ivs.get(k) || []).forEach(function(v){ s += ovW(v[0], v[1]); });
+      brk.set(k, g >= MINH - 1e-9 ? Math.min(br, u) : 0); ovSum.set(k, s);
+    });
+    segs.forEach(function(o){
+      o.netH = {};
+      o.members.forEach(function(m){ var k = nameKey(m), b0 = brk.get(k) || 0, s = ovSum.get(k) || 0; o.netH[k] = Math.max(0, o.dur - (b0 > 0 && s > 0 ? b0 * ovW(o.a, o.b) / s : 0)); });
+    });
+    gross.forEach(function(g, k){ factor.set(k, g > 0 ? Math.max(0, g - (brk.get(k) || 0)) / g : 0); });
     var people = new Map(), peopleC = { vrchy: new Map(), spody: new Map() };
     segs.forEach(function(o){
       if (onlyRid ? o.s.rid !== onlyRid : (onlyPid && ridPid(o.s.rid) !== onlyPid)) return;
-      var ph = 0; o.members.forEach(function(m){ ph += o.dur * factor.get(nameKey(m)); });
+      var ph = 0; o.members.forEach(function(m){ ph += segH(o, nameKey(m)); });
       o.personH = ph;
       o.normH = (o.info.perRad !== null && isNum(o.s.rady)) ? o.s.rady * o.info.perRad : null;
       o.plnenie = (o.normH !== null && ph > 0) ? o.normH / ph : null;
       var cm = peopleC[o.s.cast === 'vrchy' ? 'vrchy' : 'spody'];
       o.members.forEach(function(m){
-        var k = nameKey(m), h = o.dur * factor.get(k);
+        var k = nameKey(m), h = segH(o, k);
         [people, cm].forEach(function(mp){
           var P = mp.get(k) || { meno: disp.get(k), hodiny: 0, hodinyNorma: 0, norma: 0, odmena: 0, odmenaChyba: false, rady: 0 };
           P.hodiny += h; if (isNum(o.s.rady) && o.members.length) P.rady += o.s.rady / o.members.length;
@@ -1980,7 +1999,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
 
     /* footer notes + page numbers */
     need(14); y += 3; font(8, false, MUT);
-    var notes = wrap('Hodiny sú po odpočítaní obednej prestávky (' + fmtN(isNum(S.nast.prestavka_h) ? S.nast.prestavka_h : 0, 1) + ' h na osobu a deň). Plnenie = hodiny podľa normy ÷ odpracované hodiny; nad 100 % je rýchlejšie ako norma. Pri dvojici sa hodiny aj normohodiny delia medzi oboch strihačov.', CW);
+    var notes = wrap('Hodiny sú po odpočítaní obednej prestávky (' + fmtN(isNum(S.nast.prestavka_h) ? S.nast.prestavka_h : 0, 1) + ' h v čase 11:30–12:00, len pri aspoň 6 h práce za deň). Plnenie = hodiny podľa normy ÷ odpracované hodiny; nad 100 % je rýchlejšie ako norma. Pri dvojici sa hodiny aj normohodiny delia medzi oboch strihačov.', CW);
     lines(notes, M, y, 3.8);
     var n = doc.getNumberOfPages();
     for (var i = 1; i <= n; i++){ doc.setPage(i); font(8, false, MUT); txt('Danubius Fruct s.r.o. · Zimný rez jadrovín · vytvorené ' + new Date().toLocaleString('sk-SK', { day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' }), M, H - 9); txt('Strana ' + i + ' / ' + n, W - M, H - 9, { align: 'right' }); }
@@ -2146,7 +2165,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         segs.forEach(function(o){
           any = true;
           var f = o.s.rid ? findRow(o.s.rid) : null, idx = f ? f.p.riadky.indexOf(f.r) : -1;
-          var h = o.dur * (fct.get(k) || 0), n = o.members.length, rd = isNum(o.s.rady) ? o.s.rady / n : null;
+          var h = segH(o, k), n = o.members.length, rd = isNum(o.s.rady) ? o.s.rady / n : null;
           var pl = o.normH !== null && o.personH > 0 ? o.normH / o.personH : null;
           var rw = el('div', 'pdr');
           rw.appendChild(el('span', 'tm', (o.s.od || '?') + '–' + (o.s.do || '?')));
