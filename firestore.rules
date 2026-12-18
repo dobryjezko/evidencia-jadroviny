@@ -44,7 +44,7 @@ service cloud.firestore {
     // normy, nastavenia a schválené dni mení len správca
     match /parcely/{id} {
       allow read: if canRead();
-      allow write: if isAdmin();
+      allow write: if isWriter();
     }
     match /nastavenia/{id} {
       allow read: if canRead();
@@ -61,11 +61,11 @@ service cloud.firestore {
     }
     match /mzdy/{id} {
       allow read: if canMoney();
-      allow write: if isAdmin();
+      allow write: if isWriter();
     }
     match /vyplaty/{id} {
       allow read: if canMoney();
-      allow write: if isAdmin();
+      allow write: if isWriter();
     }
     // fotky formulárov: nahráva správca a zapisovateľ, stav a mazanie len správca
     match /fotky/{id} {

@@ -93,11 +93,17 @@
   /* polia, ktoré daná rola nesmie meniť (pravidlá databázy zápis aj tak odmietnu) */
   function lockInputs(rola){
     if (rola === 'admin') return;
-    var sel = ['#plist input', '#plist select', '#plist button', '.settings input', 'input.vknorm', 'input.vyn', 'input.eurh', '#ratebox input', '#ratebox button'];
-    if (/^citatel/.test(rola)) sel = sel.concat(['#rec input', '#rec select', '#rec button', '#rec textarea']);
+    /* zapisovateľ smie meniť záznamy, normy a sadzby parciel, mená na listine a ručné hodinovky; nie nastavenia a výpočet odmeny */
+    var sel = ['.settings input', '#ratebox input', '#ratebox button'];
+    if (/^citatel/.test(rola)) sel = sel.concat(['#plist input', '#plist select', '#plist button', 'input.vknorm', 'input.vyn', 'input.eurh', '#rec input', '#rec select', '#rec button', '#rec textarea']);
     var q = sel.join(','), nomoney = rola === 'citatel';
     function run(){
       document.querySelectorAll(q).forEach(function(x){ if (!x.disabled){ x.disabled = true; x.title = 'Iba správca'; } });
+      /* zapisovateľ: hodinovku nemení v dni, kde správca už vypočítal odmenu (tá je uzamknutá v schválení) */
+      if (rola === 'zapisovatel'){
+        var paid = /odmena vypočítaná/.test((document.querySelector('#dayline') || {}).textContent || '');
+        document.querySelectorAll('input.eurh').forEach(function(x){ if (x.disabled !== paid){ x.disabled = paid; x.title = paid ? 'Odmena dňa je už vypočítaná – mení ju správca' : ''; } });
+      }
       if (!nomoney) return;
       /* čitateľ bez miezd: skryť dlaždice a stĺpce s peniazmi */
       document.querySelectorAll('.stat,.bltile').forEach(function(t){ if (/odmen|€/i.test(t.textContent) && !t.classList.contains('nomoney')) t.classList.add('nomoney'); });
