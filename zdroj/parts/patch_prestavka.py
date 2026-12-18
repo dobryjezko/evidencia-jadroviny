@@ -112,3 +112,85 @@ R.append(("""      S.vyplaty.set('mena', doc); queue('vmena', function(){ return
   });
   $('#viewVyp').addEventListener('keydown', function(e){ if (e.key === 'Enter' && (e.target.classList.contains('vyn') || e.target.classList.contains('vycm'))) e.target.blur(); });"""))
 R.append((""".prow input.eurh{font-size:12px;padding:2px 4px;height:28px}""", """.prow input.eurh{font-size:11.5px;padding:1px 3px;height:28px}"""))
+# Bilancia: ľudia pri parcelách a osobné bilancie (Jozef 18. 12. 2026)
+R.append(("""  var BL = { od: '', do: '', schv: false, init: false, closed: new Set() };""",
+"""  var BL = { od: '', do: '', schv: false, init: false, closed: new Set(), ppl: new Set() };"""))
+R.append(("""        if (!A){ A = { vrchy: blank(), spody: blank() }; agg.set(o.s.rid, A); }""",
+"""        if (!A){ A = { vrchy: blank(), spody: blank(), os: new Map() }; agg.set(o.s.rid, A); }"""))
+R.append(("""          var hm = segH(o, nameKey(m)); h += hm;
+          var ov = eurhOf(d, m);
+          if (ov !== null) e += hm * ov;
+          else if (o.normH !== null && ph > 0 && o.info.rate !== null) e += o.info.rate * o.normH * hm / ph;
+        });""",
+"""          var hm = segH(o, nameKey(m)); h += hm;
+          var ov = eurhOf(d, m), em = 0;
+          if (ov !== null) em = hm * ov;
+          else if (o.normH !== null && ph > 0 && o.info.rate !== null) em = o.info.rate * o.normH * hm / ph;
+          e += em;
+          var P = A.os.get(m); if (!P){ P = { vrchy: blank(), spody: blank(), dni: new Set() }; A.os.set(m, P); }
+          var PX = P[c], nm = o.members.length || 1; PX.h += hm; PX.rady += rady / nm; PX.e += em; P.dni.add(d);
+          if (o.normH !== null){ PX.normH += o.normH / nm; PX.hn += hm; }
+        });"""))
+R.append(("""      cells(el('tr'), nb, ha, x.celk, x.v, 'pp');
+      if (!open) return;
+      p.riadky.forEach(function(rw, i){
+        var A = B.agg.get(rw.id); if (!A) return;
+        var rh = rhOf(p, rw), celk = isNum(rw.ha) && rh > 0 ? rw.ha * rh : 0;
+        cells(el('tr'), '   ' + String.fromCharCode(65 + i) + ' ' + (rw.odroda || ''), rw.ha, celk, A);
+      });
+    });
+    cells(el('tr'), 'Spolu všetky parcely', gha, gcel, gtot, 'tot');
+    t.appendChild(tb); wrap.appendChild(t);
+    var pn = el('div', 'panel'); pn.appendChild(wrap); body.appendChild(pn);""",
+"""      cells(el('tr'), nb, ha, x.celk, x.v, 'pp');
+      if (!open) return;
+      var pp = new Map();
+      p.riadky.forEach(function(rw, i){
+        var A = B.agg.get(rw.id); if (!A) return;
+        var rh = rhOf(p, rw), celk = isNum(rw.ha) && rh > 0 ? rw.ha * rh : 0;
+        cells(el('tr'), '   ' + String.fromCharCode(65 + i) + ' ' + (rw.odroda || ''), rw.ha, celk, A);
+        A.os.forEach(function(P, m){ var Q = pp.get(m); if (!Q){ Q = { vrchy: { h: 0, rady: 0, normH: 0, hn: 0, e: 0 }, spody: { h: 0, rady: 0, normH: 0, hn: 0, e: 0 }, dni: new Set() }; pp.set(m, Q); }
+          ['vrchy', 'spody'].forEach(function(c){ ['h', 'rady', 'normH', 'hn', 'e'].forEach(function(f){ Q[c][f] += P[c][f]; }); }); P.dni.forEach(function(d){ Q.dni.add(d); }); });
+      });
+      var po = BL.ppl.has(p.id), pb = el('button', 'ex', (po ? '▾ ' : '▸ ') + 'Ľudia na parcele (' + pp.size + ')'); pb.type = 'button'; pb.dataset.blppl = p.id;
+      var tr0 = el('tr', 'plh'), c0 = el('td'); c0.colSpan = 13; c0.appendChild(pb); tr0.appendChild(c0); tb.appendChild(tr0);
+      if (po) Array.from(pp.entries()).sort(function(a, b){ return (b[1].vrchy.h + b[1].spody.h) - (a[1].vrchy.h + a[1].spody.h); }).forEach(function(x){
+        var nm = el('span', 'pnm'); nm.appendChild(document.createTextNode(x[0])); nm.appendChild(el('small', null, ' · ' + x[1].dni.size + ' d.'));
+        cells(el('tr'), nm, null, 0, x[1], 'prs');
+      });
+    });
+    cells(el('tr'), 'Spolu všetky parcely', gha, gcel, gtot, 'tot');
+    t.appendChild(tb); wrap.appendChild(t);
+    var pn = el('div', 'panel'); pn.appendChild(wrap); body.appendChild(pn);
+    /* osobné bilancie za obdobie (všetky parcely) */
+    var osAll = new Map();
+    B.agg.forEach(function(A, rid){ A.os.forEach(function(P, m){ var Q = osAll.get(m); if (!Q){ Q = { vrchy: { h: 0, rady: 0, normH: 0, hn: 0, e: 0 }, spody: { h: 0, rady: 0, normH: 0, hn: 0, e: 0 }, dni: new Set(), par: new Set() }; osAll.set(m, Q); }
+      ['vrchy', 'spody'].forEach(function(c){ ['h', 'rady', 'normH', 'hn', 'e'].forEach(function(f){ Q[c][f] += P[c][f]; }); }); P.dni.forEach(function(d){ Q.dni.add(d); }); var pa = S.parcely.get(rid.split('-')[0]); Q.par.add(pa ? pa.nazov : rid.split('-')[0]); }); });
+    if (osAll.size){
+      body.appendChild(el('h3', 'blh', 'Osobné bilancie za obdobie'));
+      var w2 = el('div', 'vkwrap'), t2 = el('table', 'vkt blt blo'), th2 = el('thead'), g1 = el('tr'), g2 = el('tr');
+      hc(g1, '', null, 3); hc(g1, 'Vrchy', 'grp sep', 4); hc(g1, 'Spody', 'grp sep', 4); hc(g1, 'Spolu', 'grp sep', 2);
+      ['Strihač', 'Dni', 'Parcely'].forEach(function(x){ hc(g2, x); });
+      ['Rady', 'Hotovo', 'Hod.', 'Plnenie'].forEach(function(x, i){ hc(g2, x, i === 0 ? 'sep' : null); });
+      ['Rady', 'Hotovo', 'Hod.', 'Plnenie'].forEach(function(x, i){ hc(g2, x, i === 0 ? 'sep' : null); });
+      hc(g2, 'Hod.', 'sep'); hc(g2, 'Odmena*');
+      th2.appendChild(g1); th2.appendChild(g2); t2.appendChild(th2);
+      var tbSave = tb; tb = el('tbody');
+      Array.from(osAll.entries()).sort(function(a, b){ var pa = a[1], pb2 = b[1], la = (pa.vrchy.hn + pa.spody.hn) > 0 ? (pa.vrchy.normH + pa.spody.normH) / (pa.vrchy.hn + pa.spody.hn) : -1, lb = (pb2.vrchy.hn + pb2.spody.hn) > 0 ? (pb2.vrchy.normH + pb2.spody.normH) / (pb2.vrchy.hn + pb2.spody.hn) : -1; return lb - la; }).forEach(function(x){
+        var tr = el('tr'); cells(tr, x[0], null, 0, x[1]);
+        tr.cells[1].textContent = String(x[1].dni.size); tr.cells[2].textContent = Array.from(x[1].par).join(', '); tr.cells[2].className = 'pars';
+      });
+      t2.appendChild(tb); tb = tbSave; w2.appendChild(t2);
+      var pn2 = el('div', 'panel'); pn2.appendChild(w2); body.appendChild(pn2);
+    }"""))
+R.append((""".blt tr.tot td{font-weight:800;border-top:2px solid var(--fg);background:transparent}""",
+""".blt tr.tot td{font-weight:800;border-top:2px solid var(--fg);background:transparent}
+.blt tr.plh td{padding:4px 8px 4px 22px;font-size:13px;color:var(--accent)}
+.blt tr.prs td{font-size:13px;color:var(--muted)}
+.blt tr.prs td:first-child{padding-left:30px;color:var(--fg)}
+.blt .pnm small{color:var(--muted)}
+.blt td.pars{font-size:12px;color:var(--muted);max-width:200px;white-space:normal}
+.blh{margin:18px 0 8px;font-size:16px}"""))
+R.append(("""    else if (b.dataset.blp){ if (BL.closed.has(b.dataset.blp)) BL.closed.delete(b.dataset.blp); else BL.closed.add(b.dataset.blp); }""",
+"""    else if (b.dataset.blp){ if (BL.closed.has(b.dataset.blp)) BL.closed.delete(b.dataset.blp); else BL.closed.add(b.dataset.blp); }
+    else if (b.dataset.blppl){ if (BL.ppl.has(b.dataset.blppl)) BL.ppl.delete(b.dataset.blppl); else BL.ppl.add(b.dataset.blppl); }"""))
