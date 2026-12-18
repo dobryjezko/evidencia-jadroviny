@@ -3220,7 +3220,18 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         var ops = [], counts = [];
         COLS.forEach(function(c){ var a = j.kolekcie[c]; if (!Array.isArray(a) || !a.length) return; counts.push(c + ' ' + a.length); a.forEach(function(x){ if (x && x.id && x.data) ops.push([c, String(x.id), x.data]); }); });
         if (!ops.length) throw new Error('V súbore nie sú žiadne dokumenty.');
-        if (!confirm('Importovať ' + ops.length + ' dokumentov (' + counts.join(', ') + ')?\nDokumenty s rovnakým ID sa prepíšu.')) { msg('admDataMsg', ''); return; }
+        return new Promise(function(res){
+          msg('admDataMsg', 'Pripravených ' + ops.length + ' dokumentov (' + counts.join(', ') + '). Dokumenty s rovnakým ID sa prepíšu. ');
+          var m = $('#admDataMsg'), ok = el('button', 'btn', 'Potvrdiť import'), no = el('button', 'lnk', 'Zrušiť');
+          ok.type = no.type = 'button'; ok.id = 'admImportOk'; ok.style.marginRight = '10px';
+          m.appendChild(document.createElement('br')); m.appendChild(ok); m.appendChild(no);
+          no.addEventListener('click', function(){ msg('admDataMsg', 'Import zrušený.'); res(); });
+          ok.addEventListener('click', function(){ res(doImport(ops, counts)); });
+        });
+      }).catch(function(e){ msg('admDataMsg', (e && e.code ? errText(e) : 'Import zlyhal: ' + (e && e.message ? e.message : e)), true); });
+    }
+    function doImport(ops, counts){
+      return Promise.resolve().then(function(){
         msg('admDataMsg', 'Importujem…');
         var chunks = []; for (var i = 0; i < ops.length; i += 200) chunks.push(ops.slice(i, i + 200));
         return chunks.reduce(function(p, ch){ return p.then(function(){
