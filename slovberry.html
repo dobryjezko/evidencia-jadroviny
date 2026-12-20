@@ -111,6 +111,9 @@ function minMed(s){ return s.norma_hha * s.plocha * 60 / s.medzier; }
 function minRast(s){ return s.rastlin ? s.norma_hha * s.plocha * 60 / s.rastlin : null; }
 function rastMed(s){ return s.rastlin ? s.rastlin / s.medzier : null; }
 function plod(s){ return /čuč/i.test(s.plodina) ? 'cuc' : 'rib'; }
+function indiv(s){ return !!s && (s.individualne !== undefined ? !!s.individualne : plod(s) === 'rib'); }
+function rozdel(){ var out = [], n = 0; S.skupiny.forEach(function(g){ if (g.proporcne || g.clenovia.length < 2 || g.medzery > 0){ out.push(g); return; } n++; g.clenovia.forEach(function(m){ out.push({ nazov: m, clenovia: [m], sektor: g.sektor, od: g.od, do: g.do, obed: g.obed, medzery: 0, proporcne: false, poznamka: '' }); }); }); S.skupiny = out; return n; }
+function sparuj(){ var grp = {}, order = [], out = []; D.strihaci.filter(function(s){ return s.aktivny !== false; }).forEach(function(s){ var k = s.skupina || s.meno; if (!grp[k]){ grp[k] = []; order.push(k); } grp[k].push(s.meno); }); var inDay = {}; S.skupiny.forEach(function(g){ if (g.medzery > 0 || g.proporcne){ out.push(g); g.clenovia.forEach(function(m){ inDay[m] = 1; }); } }); var present = {}; S.skupiny.forEach(function(g){ g.clenovia.forEach(function(m){ present[m] = 1; }); }); var ref = S.skupiny[0] || {}; order.forEach(function(k){ var m = grp[k].filter(function(x){ return present[x] && !inDay[x]; }); if (m.length) out.push({ nazov: k, clenovia: m, sektor: S.sektor, od: ref.od || '07:00', do: ref.do || '16:00', obed: ref.obed !== false, medzery: 0, proporcne: /support/i.test(k), poznamka: '' }); }); S.skupiny = out; }
 
 /* ---------- prihlásenie ---------- */
 auth.onAuthStateChanged(function(u){
@@ -239,9 +242,9 @@ function normCard(s, compact){
   c.appendChild(el('h3', null, s.nazov));
   c.appendChild(el('div', 'mut', s.plodina + ' · ' + s.odroda + ' · rady ' + (s.rady || '–') + ' · ' + s.medzier + ' medzier' + (s.rastlin ? ' · ' + s.rastlin.toLocaleString('sk') + ' rastlín' : '')));
   var b = el('div', 'big3');
-  [[num(minMed(s), 1), 'min na medzeru'], [s.rastlin ? num(minRast(s), 2) : '–', 'min na rastlinu'], [num(2 * DEN_H * 60 / minMed(s), 1), 'medzier / dvojica / deň']].forEach(function(x){ var d = el('div'); d.appendChild(el('b', null, x[0])); d.appendChild(el('span', null, x[1])); b.appendChild(d); });
+  [[num(minMed(s), 1), 'min na medzeru'], [s.rastlin ? num(minRast(s), 2) : '–', 'min na rastlinu'], indiv(s) ? [num(DEN_H * 60 / minMed(s), 1), 'medzier / strihač / deň'] : [num(2 * DEN_H * 60 / minMed(s), 1), 'medzier / dvojica / deň']].forEach(function(x){ var d = el('div'); d.appendChild(el('b', null, x[0])); d.appendChild(el('span', null, x[1])); b.appendChild(d); });
   c.appendChild(b);
-  c.appendChild(el('div', 'mut', 'Norma ' + s.norma_hha + ' h/ha · spolu ' + num(s.norma_hha * s.plocha, 0) + ' h za sektor' + (s.pozn_normy ? ' · ' + s.pozn_normy : '')));
+  c.appendChild(el('div', 'mut', 'Norma ' + s.norma_hha + ' h/ha · spolu ' + num(s.norma_hha * s.plocha, 0) + ' h za sektor · ' + (indiv(s) ? 'strihá sa jednotlivo' : 'strihá sa v dvojiciach') + (s.pozn_normy ? ' · ' + s.pozn_normy : '')));
   if (!compact){
     var nv = D.navody.find(function(n){ return n.id === s.navod; });
     var det = el('details'); det.style.marginTop = '8px';
@@ -279,17 +282,18 @@ function renderDen(){
   $app.appendChild(el('div', 'lab', 'Sektor, ktorý sa dnes strihá'));
   var g = el('div', 'grid');
   D.sektory.filter(function(s){ return s.aktivny !== false; }).forEach(function(s){
-    var b = btn(plod(s) + (S.sektor === s.id ? ' on' : ''), '', function(){ if (ro) return; var old = S.sektor; S.sektor = s.id; S.skupiny.forEach(function(x){ if (!x.sektor || x.sektor === old) x.sektor = s.id; }); saveDraft(); buzz(); render(); });
+    var b = btn(plod(s) + (S.sektor === s.id ? ' on' : ''), '', function(){ if (ro) return; var old = S.sektor, wasInd = indiv(sekt(old)); S.sektor = s.id; S.skupiny.forEach(function(x){ if (!x.sektor || x.sektor === old) x.sektor = s.id; }); if (indiv(s) && !wasInd){ if (rozdel()) toast('Ríbezle sa strihajú jednotlivo – dvojice rozdelené'); } else if (!indiv(s) && old && wasInd){ var pp = S.skupiny.every(function(x){ return x.clenovia.length < 2; }) && S.skupiny.every(function(x){ return !x.medzery || x.proporcne; }); if (pp){ sparuj(); toast('Čučoriedky sa strihajú v dvojiciach – dvojice obnovené'); } } saveDraft(); buzz(); render(); });
     b.appendChild(el('b', null, s.kratky || s.id)); b.appendChild(document.createTextNode(s.odroda)); g.appendChild(b);
   });
   $app.appendChild(g);
   var cs = sekt(S.sektor);
   if (cs){ $app.appendChild(el('div', 'lab', 'Aktuálna norma')); $app.appendChild(normCard(cs, false)); }
   else $app.appendChild(el('div', 'warn', 'Vyberte sektor – zobrazí sa norma a návod.'));
-  $app.appendChild(el('div', 'lab', 'Skupiny (dvojice) – čas a hotové medzery'));
+  $app.appendChild(el('div', 'lab', indiv(cs) ? 'Strihači (ríbezle – každý jednotlivo) – čas a hotové medzery' : 'Skupiny (dvojice) – čas a hotové medzery'));
+  if (cs && !ro && indiv(cs) && S.skupiny.some(function(x){ return x.clenovia.length > 1 && !x.proporcne; })) $app.appendChild(btn('sec', 'Rozdeliť dvojice na jednotlivcov', function(){ var n = rozdel(); saveDraft(); render(); toast(n ? 'Rozdelené' : 'Skupiny s medzerami sa nerozdeľujú'); }));
   var v = vypocitaj(S.skupiny);
   S.skupiny.forEach(function(gr, i){ $app.appendChild(grpCard(gr, v[i], i, ro)); });
-  if (!ro) $app.appendChild(btn('sec', '+ Pridať skupinu', function(){ S.skupiny.push({ nazov: 'Skupina ' + (S.skupiny.length + 1), clenovia: [], sektor: S.sektor, od: '07:00', do: '16:00', obed: true, medzery: 0, proporcne: false, poznamka: '' }); saveDraft(); render(); }));
+  if (!ro) $app.appendChild(btn('sec', indiv(cs) ? '+ Pridať strihača' : '+ Pridať skupinu', function(){ S.skupiny.push({ nazov: indiv(cs) ? 'Strihač ' + (S.skupiny.length + 1) : 'Skupina ' + (S.skupiny.length + 1), clenovia: [], sektor: S.sektor, od: '07:00', do: '16:00', obed: true, medzery: 0, proporcne: false, poznamka: '' }); saveDraft(); render(); }));
   var nep = D.strihaci.filter(function(s){ return s.aktivny !== false && !S.skupiny.some(function(x){ return x.clenovia.indexOf(s.meno) >= 0; }); }).map(function(s){ return s.meno; });
   if (nep.length) $app.appendChild(el('div', 'mut', 'Dnes nezapísaní (neprítomní): ' + nep.join(', '))).style.margin = '8px 2px';
   var pz = el('textarea'); pz.placeholder = 'Poznámka k dňu (počasie, problémy, kontrola kvality…)'; pz.value = S.poznamka || ''; pz.style.minHeight = '60px'; pz.disabled = ro;
@@ -477,7 +481,7 @@ function renderNast(){
   // normy
   $app.appendChild(el('div', 'lab', 'Sektory a normy'));
   c = el('div', 'card scroll'); t = el('table'); hr = el('tr');
-  ['Sektor', 'Medzier', 'Rastlín', 'Plocha ha', 'Norma h/ha', 'min/med.'].forEach(function(h, i){ hr.appendChild(el('th', i ? 'n' : '', h)); }); t.appendChild(hr);
+  ['Sektor', 'Medzier', 'Rastlín', 'Plocha ha', 'Norma h/ha', 'min/med.', 'Jednotlivo'].forEach(function(h, i){ hr.appendChild(el('th', i ? 'n' : '', h)); }); t.appendChild(hr);
   D.sektory.forEach(function(s){
     var r = el('tr'); r.appendChild(el('td', null, s.nazov));
     [['medzier', 1], ['rastlin', 1], ['plocha', 0.001], ['norma_hha', 1]].forEach(function(f){
@@ -486,6 +490,7 @@ function renderNast(){
       td.appendChild(i); r.appendChild(td);
     });
     r.appendChild(el('td', 'n', num(minMed(s), 1)));
+    var tj = el('td', 'n'), cj = el('input'); cj.type = 'checkbox'; cj.checked = indiv(s); cj.title = 'Strihá sa jednotlivo (nie v dvojiciach)'; cj.onchange = function(){ fs.doc('sb_sektory/' + s.id).update({ individualne: cj.checked }).then(function(){ toast('Uložené'); }); }; tj.appendChild(cj); r.appendChild(tj);
     t.appendChild(r);
   });
   c.appendChild(t); $app.appendChild(c);
@@ -543,7 +548,7 @@ function renderUsers(){
 }
 
 /* ---------- východiskové údaje ---------- */
-var NAVOD_RIB = '# Zimný rez ríbezlí – postup (Johan Sonneveld, 17. 12. 2026)\n\n**Strihá sa v kolách cez celé pole, nie ker po kri.**\n\n1. Odstrániť všetko staré drevo.\n2. Zakrátiť vrcholy konárov na požadovanú výšku.\n3. Vybrať a ponechať správny počet jednoročných výhonov na hlavný kmeň.\n4. K jari podľa potreby odstrániť nežiaduce púčiky okolo hlavných kmeňov (hlavne Junifer).\n\n# Na čo dávať pozor\n\n- Rovada: jednoduchý rez, plynulá práca.\n- Marlena: viac posudzovania, menej strihania.\n- Junifer a Jonkheer van Tets: starostlivý výber konárov a výhonov.\n- Správny výber výhonov je rovnako dôležitý ako rýchlosť – kontroluje sa aj kvalita rezu.';
+var NAVOD_RIB = '# Zimný rez ríbezlí – postup (Johan Sonneveld, 17. 12. 2026)\n\n**Strihá každý strihač sám – rastliny sú štíhle, celý ker sa ostrihá z jednej strany.**\n\n**Strihá sa v kolách cez celé pole, nie ker po kri.**\n\n1. Odstrániť všetko staré drevo.\n2. Zakrátiť vrcholy konárov na požadovanú výšku.\n3. Vybrať a ponechať správny počet jednoročných výhonov na hlavný kmeň.\n4. K jari podľa potreby odstrániť nežiaduce púčiky okolo hlavných kmeňov (hlavne Junifer).\n\n# Na čo dávať pozor\n\n- Rovada: jednoduchý rez, plynulá práca.\n- Marlena: viac posudzovania, menej strihania.\n- Junifer a Jonkheer van Tets: starostlivý výber konárov a výhonov.\n- Správny výber výhonov je rovnako dôležitý ako rýchlosť – kontroluje sa aj kvalita rezu.';
 var SEED_S = [
   // id, krátky, názov, plodina, odroda, rady, medzier, rastlín, plocha, norma, pozn
   ['T25', 'T25', 'Tunel 2025', 'Čučoriedky', 'Duke', '1–36', 396, 3960, 1.00, 233, 'poradca 200 h/ha pri 3 400 rastl./ha, prepočet na našu hustotu'],
@@ -562,7 +567,7 @@ var SEED_T = [['Larisa Fizer', 'Dvojica 1'], ['Valentyna Ujbari', 'Dvojica 1'], 
 function seed(){
   var b = fs.batch();
   b.set(fs.doc('sb_navody/ribezle'), { nazov: 'Ríbezle – Johan Sonneveld', text: NAVOD_RIB, upravene: new Date().toISOString(), upravil: U.meno });
-  SEED_S.forEach(function(s, i){ b.set(fs.doc('sb_sektory/' + s[0]), { kratky: s[1], nazov: s[2], plodina: s[3], odroda: s[4], rady: s[5], medzier: s[6], rastlin: s[7], plocha: s[8], norma_hha: s[9], pozn_normy: s[10], navod: s[3] === 'Ríbezle' ? 'ribezle' : null, aktivny: true, poradie: i + 1 }); });
+  SEED_S.forEach(function(s, i){ b.set(fs.doc('sb_sektory/' + s[0]), { kratky: s[1], nazov: s[2], plodina: s[3], odroda: s[4], rady: s[5], medzier: s[6], rastlin: s[7], plocha: s[8], norma_hha: s[9], pozn_normy: s[10], navod: s[3] === 'Ríbezle' ? 'ribezle' : null, individualne: s[3] === 'Ríbezle', aktivny: true, poradie: i + 1 }); });
   SEED_T.forEach(function(t, i){ b.set(fs.doc('sb_strihaci/t' + (i + 1)), { meno: t[0], skupina: t[1], aktivny: true, poradie: i + 1 }); });
   b.commit().then(function(){ toast('Údaje naplnené'); }, function(e){ toast(errText(e)); });
 }
