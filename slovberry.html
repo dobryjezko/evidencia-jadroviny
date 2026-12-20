@@ -257,7 +257,7 @@ function normCard(s, compact){
     var det = el('details'); det.style.marginTop = '8px';
     det.appendChild(el('summary', null, nv ? 'Strihací návod – ' + nv.nazov : 'Strihací návod'));
     var body = el('div', 'navod');
-    if (nv) mdInto(body, nv.text); else body.appendChild(el('p', 'mut', 'Pre túto plodinu zatiaľ nie je návod. Doplní správca v Nastaveniach.'));
+    if (nv) mdInto(body, navodPreSektor(nv.text, s)); else body.appendChild(el('p', 'mut', 'Pre túto plodinu zatiaľ nie je návod. Doplní správca v Nastaveniach.'));
     det.appendChild(body); c.appendChild(det);
   }
   return c;
@@ -280,6 +280,15 @@ function pravCard(s){
   inlB(v, '**Vzorový rad** = rad, v ktorom strihal poradca 3. 12. 2026 – pred začiatkom si ho prejdite, takto majú vyzerať ostrihané rastliny bloku. **Platí vždy:** staré drevo preč (Marlena s mierou) · krížiace sa a príliš silné či dlhé výhony preč · počítajte nahlas · vrch nakoniec. Tučné čísla = počty konárov na rastlinu. * Hodnota čaká na potvrdenie vedúcim – do potvrdenia platí „menej, ale kvalitnejšie“ a pýtajte sa.');
   c.appendChild(v);
   return c;
+}
+function navodPreSektor(txt, s){
+  // bod o počte jednoročných výhonov doplniť konkrétnym počtom podľa pravidiel sektora
+  if (!s || !s.pravidla) return txt;
+  var pocet = !s.pravidla.length ? '**počet pre tento blok poradca neurčil – opýtajte sa vedúceho**'
+    : s.pravidla.map(function(r){ return (s.pravidla.length > 1 ? r.blok.replace(/\s*\(.*\)$/, '') + ': ' : '') + r.konare; }).join(' · ');
+  return String(txt || '').split('\n').map(function(l){
+    return /^\s*\d+[.)]\s+Vybrať a ponechať správny počet/i.test(l) ? l.replace(/(počet jednoročných výhonov[^.:]*)[.:]?.*$/i, '$1 – v tomto bloku: ' + pocet + (s.pravidla.length ? ' (rodivé konáre na rastlinu).' : '.')) : l;
+  }).join('\n');
 }
 function mdInto(node, txt){
   // jednoduchý markdown: # nadpis, 1. zoznam, - zoznam, odseky; **tučné**
