@@ -22,3 +22,11 @@ Obsah `firestore.rules` treba vložiť do Firebase konzoly: Firestore Database �
 ## Zálohy a výmena dát s Claude
 
 Správca: „Používatelia a dáta“ → **Exportovať dáta (JSON)** stiahne celú evidenciu. Rovnakým tvarom súboru sa dajú dáta **importovať** (dokumenty s rovnakým ID sa prepíšu).
+
+## Modul Slovberry – zimný rez (`slovberry.html`)
+
+Samostatná mobilná stránka na zápis výkonu strihačov v Slovberry s.r.o. (náhrada papierového formulára ZR-DEN): sektor, ktorý sa strihá, aktuálna norma (min na medzeru a rastlinu), strihací návod, dvojice s časom a hotovými medzerami, plnenie normy hneď na mieste, prehľad po sektoroch, dňoch a ľuďoch, export pre palantír.
+
+- Rovnaké prihlásenie ako evidencia jadrovín, **samostatné oprávnenie** `users/{uid}.sb_rola` (`admin`, `zapisovatel`, `citatel`). Správca evidencie (`rola: admin`) má v module automaticky rolu správcu a v Nastaveniach prideľuje prístup alebo vytvára účty len pre Slovberry (v jadrovinách bez prístupu).
+- Dáta v oddelených kolekciách `sb_sektory`, `sb_navody`, `sb_strihaci`, `sb_dni` (pravidlá v `firestore.rules`).
+- Zdroj: `zdroj/slovberry_src.html` (konfigurácia Firebase sa vkladá namiesto `__CFG__`).

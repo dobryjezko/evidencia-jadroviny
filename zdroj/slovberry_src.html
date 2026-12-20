@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#3a2a6b">
+<title>Slovberry – zimný rez (výkon strihačov)</title>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<style>
+:root{--bg:#f4f3f8;--card:#fff;--fg:#1d1a2b;--mut:#625e75;--line:#dad7e6;--acc:#3a2a6b;--acc2:#ebe6f7;--blue:#3f6fd8;--red:#c0394f;--good:#1e7a3c;--goodbg:#dcefdf;--warn:#8a5a00;--warnbg:#fbefd2;--low:#a32d2d;--lowbg:#fbe4e4}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+.wrap{max-width:560px;margin:0 auto;padding:10px 12px 150px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:4px 0 8px}
+.top h1{font-size:18px;margin:0;font-weight:700;color:var(--acc)}
+.mut{color:var(--mut);font-size:13px}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:6px 0 12px}
+.tabs button{border:1.5px solid var(--line);background:var(--card);border-radius:12px;min-height:44px;font-size:14px;font-weight:600}
+.tabs button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.lab{font-size:13px;color:var(--mut);margin:14px 0 6px;font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.grid button{min-height:64px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);font-size:13px;padding:4px;line-height:1.2}
+.grid button b{display:block;font-size:16px}
+.grid button.on{border-color:var(--acc);background:var(--acc2)}
+.grid button.cuc{border-left:5px solid var(--blue)} .grid button.rib{border-left:5px solid var(--red)}
+.card{background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:12px;margin-bottom:10px}
+.card h3{margin:0 0 4px;font-size:16px}
+.norm{border-left:6px solid var(--acc)}
+.norm.cuc{border-left-color:var(--blue)} .norm.rib{border-left-color:var(--red)}
+.big3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:8px 0}
+.big3 div{background:var(--acc2);border-radius:12px;padding:8px;text-align:center}
+.big3 b{display:block;font-size:22px}
+.big3 span{font-size:11px;color:var(--mut)}
+.row{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.chip{border:1.5px solid var(--line);background:var(--card);border-radius:20px;padding:6px 12px;font-size:14px}
+.chip.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.tb{display:grid;grid-template-columns:44px 1fr 44px;gap:6px;align-items:center}
+.tb button{min-height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);font-weight:700}
+.tb b{text-align:center;font-size:20px}
+.f2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.f3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.med{display:grid;grid-template-columns:52px 52px 1fr 52px 52px;gap:6px;align-items:center}
+.med button{min-height:48px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);font-weight:700;font-size:15px}
+.med .p{background:var(--goodbg);border-color:var(--goodbg);color:var(--good)}
+.med b{text-align:center;font-size:26px}
+.res{display:flex;justify-content:space-between;font-size:13px;margin-top:8px;padding-top:8px;border-top:1px solid var(--line);color:var(--mut)}
+.res b{color:var(--fg)}
+.pill{display:inline-block;white-space:nowrap;border-radius:10px;padding:2px 8px;font-weight:700;font-size:13px}
+.pill.g{background:var(--goodbg);color:var(--good)} .pill.w{background:var(--warnbg);color:var(--warn)} .pill.l{background:var(--lowbg);color:var(--low)}
+.bar{position:fixed;left:0;right:0;bottom:0;background:rgba(244,243,248,.97);border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom))}
+.bar .in{max-width:560px;margin:0 auto;display:grid;gap:8px}
+.bigb{min-height:56px;border-radius:14px;border:0;background:var(--acc);color:#fff;font-size:17px;font-weight:700;width:100%}
+.sec{min-height:48px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);font-size:15px;font-weight:600;width:100%}
+.lnk{background:none;border:0;color:var(--acc);text-decoration:underline;padding:6px 0;font-size:14px}
+.warn{background:var(--warnbg);color:var(--warn);border-radius:12px;padding:10px 12px;font-size:14px;margin:8px 0}
+.ok{background:var(--goodbg);color:var(--good);border-radius:12px;padding:10px 12px;font-size:14px;margin:8px 0}
+input[type=text],input[type=email],input[type=password],input[type=number],input[type=date],select,textarea{width:100%;min-height:44px;border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;background:#fff}
+textarea{min-height:120px}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th{background:var(--acc);color:#fff;text-align:left;padding:5px;font-weight:600;font-size:12px}
+td{border-bottom:1px solid var(--line);padding:5px}
+td.n,th.n{text-align:right}
+.scroll{overflow-x:auto}
+.navod{font-size:14px;line-height:1.5}
+.navod h4{margin:10px 0 4px;font-size:14px}
+.navod ol,.navod ul{margin:4px 0;padding-left:20px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:140px;background:#1d1a2b;color:#fff;padding:10px 16px;border-radius:12px;font-size:15px;z-index:30}
+.center{text-align:center;padding:50px 16px}
+.login{max-width:360px;margin:40px auto;display:grid;gap:10px}
+.prog{height:10px;background:var(--line);border-radius:6px;overflow:hidden;margin:4px 0}
+.prog i{display:block;height:100%;background:var(--acc)}
+pre{white-space:pre-wrap;font-size:11px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px;max-height:220px;overflow:auto}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"><div class="center mut">Načítavam…</div></div>
+<script>window.FIREBASE_CONFIG = __CFG__;</script>
+<script>
+(function(){
+'use strict';
+var fapp = firebase.initializeApp(window.FIREBASE_CONFIG), auth = firebase.auth(), fs = firebase.firestore();
+var $app = document.getElementById('app');
+var ROLY = { admin: 'Správca', zapisovatel: 'Zapisovateľ', citatel: 'Čitateľ' };
+var PRESTAVKA = 0.5, DEN_H = 8.5, KEY = 'sb_rez_navrh_v1';
+var U = null, D = { sektory: [], strihaci: [], dni: [], navody: [] }, TAB = 'den', S = null, toastT = null, LIVE = [];
+
+/* ---------- pomocné ---------- */
+function el(t, c, x){ var e = document.createElement(t); if (c) e.className = c; if (x !== undefined && x !== null) e.textContent = x; return e; }
+function btn(cls, txt, fn){ var b = el('button', cls, txt); b.type = 'button'; b.onclick = fn; return b; }
+function pad(n){ return (n < 10 ? '0' : '') + n; }
+function hm(m){ return pad(Math.floor(m / 60)) + ':' + pad(Math.round(m % 60)); }
+function mins(s){ var p = String(s).split(':'); return +p[0] * 60 + +p[1]; }
+function num(x, d){ if (x === null || x === undefined || isNaN(x)) return '–'; return (Math.round(x * Math.pow(10, d)) / Math.pow(10, d)).toFixed(d).replace('.', ','); }
+function pct(x){ return x === null || isNaN(x) ? '–' : Math.round(x * 100) + ' %'; }
+function pill(x){ var s = el('span', 'pill ' + (x === null ? 'w' : x >= 1 ? 'g' : x >= 0.8 ? 'w' : 'l'), pct(x)); return s; }
+function today(){ var d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+function fmtDay(s){ var d = new Date(s + 'T12:00:00'); return ['nedeľa','pondelok','utorok','streda','štvrtok','piatok','sobota'][d.getDay()] + ' ' + d.getDate() + '. ' + (d.getMonth() + 1) + '. ' + d.getFullYear(); }
+function short(n){ var p = n.split(' '); return p.length > 1 ? p[0] + ' ' + p[1].charAt(0) + '.' : n; }
+function buzz(){ try { navigator.vibrate && navigator.vibrate(12); } catch(e){} }
+function toast(t){ var o = document.querySelector('.toast'); if (o) o.remove(); clearTimeout(toastT); var d = el('div', 'toast', t); document.body.appendChild(d); toastT = setTimeout(function(){ d.remove(); }, 3000); }
+function errText(e){ var c = e && e.code || ''; return ({ 'auth/invalid-credential': 'Nesprávny e-mail alebo heslo.', 'auth/wrong-password': 'Nesprávne heslo.', 'auth/user-not-found': 'Používateľ neexistuje.', 'auth/too-many-requests': 'Príliš veľa pokusov, skúste neskôr.', 'permission-denied': 'Nemáte oprávnenie.', 'auth/email-already-in-use': 'Tento e-mail už má účet.' })[c] || ('Chyba: ' + (c || e)); }
+function canWrite(){ return U && (U.sb === 'admin' || U.sb === 'zapisovatel'); }
+function isSbAdmin(){ return U && U.sb === 'admin'; }
+function sekt(id){ return D.sektory.find(function(s){ return s.id === id; }); }
+function minMed(s){ return s.norma_hha * s.plocha * 60 / s.medzier; }
+function minRast(s){ return s.rastlin ? s.norma_hha * s.plocha * 60 / s.rastlin : null; }
+function rastMed(s){ return s.rastlin ? s.rastlin / s.medzier : null; }
+function plod(s){ return /čuč/i.test(s.plodina) ? 'cuc' : 'rib'; }
+
+/* ---------- prihlásenie ---------- */
+auth.onAuthStateChanged(function(u){
+  LIVE.forEach(function(f){ f(); }); LIVE = [];
+  if (!u){ renderLogin(); return; }
+  fs.doc('users/' + u.uid).get().then(function(s){
+    var p = s.exists ? s.data() : {};
+    var sb = p.sb_rola || (p.rola === 'admin' ? 'admin' : null);
+    if (!sb || !ROLY[sb]){ noAccess(u.email); return; }
+    U = { uid: u.uid, email: u.email, meno: p.meno || u.email, sb: sb, evAdmin: p.rola === 'admin' };
+    listen();
+  }).catch(function(e){ noAccess(u.email, errText(e)); });
+});
+function renderLogin(){
+  $app.textContent = '';
+  var f = el('form', 'login');
+  f.appendChild(el('h1', null, 'Slovberry – zimný rez')).style.cssText = 'color:var(--acc);font-size:20px;margin:0';
+  f.appendChild(el('div', 'mut', 'Zápis výkonu strihačov. Prihláste sa účtom, ktorý vám pridelil správca.'));
+  var e = el('input'); e.type = 'email'; e.placeholder = 'e-mail'; e.autocomplete = 'username'; f.appendChild(e);
+  var p = el('input'); p.type = 'password'; p.placeholder = 'heslo'; p.autocomplete = 'current-password'; f.appendChild(p);
+  var m = el('div', 'mut'); var b = el('button', 'bigb', 'Prihlásiť'); b.type = 'submit'; f.appendChild(b); f.appendChild(m);
+  var r = btn('lnk', 'Zabudnuté heslo', function(){ if (!e.value){ m.textContent = 'Zadajte e-mail.'; return; } auth.sendPasswordResetEmail(e.value.trim()).then(function(){ m.textContent = 'Poslali sme e-mail na zmenu hesla.'; }, function(x){ m.textContent = errText(x); }); });
+  f.appendChild(r);
+  f.onsubmit = function(ev){ ev.preventDefault(); m.textContent = ''; auth.signInWithEmailAndPassword(e.value.trim(), p.value).catch(function(x){ m.textContent = errText(x); }); };
+  $app.appendChild(f);
+}
+function noAccess(email, extra){
+  $app.textContent = ''; var c = el('div', 'center');
+  c.appendChild(el('p', null, 'Účet ' + email + ' nemá prístup k modulu Slovberry.'));
+  if (extra) c.appendChild(el('p', 'mut', extra));
+  c.appendChild(el('p', 'mut', 'Prístup pridelí správca evidencie.'));
+  c.appendChild(btn('sec', 'Odhlásiť', function(){ auth.signOut(); }));
+  $app.appendChild(c);
+}
+
+/* ---------- dáta ---------- */
+function listen(){
+  var got = {};
+  ['sb_sektory', 'sb_strihaci', 'sb_dni', 'sb_navody'].forEach(function(col){
+    LIVE.push(fs.collection(col).onSnapshot(function(q){
+      var k = col.slice(3);
+      D[k] = q.docs.map(function(d){ var o = d.data(); o.id = d.id; return o; });
+      if (k === 'sektory') D.sektory.sort(function(a, b){ return (a.poradie || 99) - (b.poradie || 99); });
+      if (k === 'strihaci') D.strihaci.sort(function(a, b){ return (a.poradie || 99) - (b.poradie || 99) || a.meno.localeCompare(b.meno); });
+      if (k === 'dni') D.dni.sort(function(a, b){ return a.id < b.id ? 1 : -1; });
+      got[col] = 1;
+      if (Object.keys(got).length === 4){ if (!S) loadDraft(); if (S && !S.ulozene && !S.skupiny.length && D.strihaci.length) newDraft(S.datum); if (!document.querySelector('input:focus,textarea:focus,select:focus')) render(); }
+    }, function(e){ $app.textContent = ''; $app.appendChild(el('div', 'center', 'Nepodarilo sa načítať údaje: ' + errText(e) + ' (sú publikované pravidlá databázy pre modul Slovberry?)')); }));
+  });
+}
+
+/* ---------- návrh dňa (lokálne až do uloženia) ---------- */
+function loadDraft(){
+  try { S = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch(e){ S = null; }
+  if (!S || !S.datum) newDraft(today());
+}
+function saveDraft(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} }
+function newDraft(datum){
+  var ex = D.dni.find(function(d){ return d.id === datum; });
+  if (ex){ S = { datum: datum, sektor: ex.skupiny && ex.skupiny[0] ? ex.skupiny[0].sektor : null, skupiny: JSON.parse(JSON.stringify(ex.skupiny || [])), poznamka: ex.poznamka || '', ulozene: true }; saveDraft(); return; }
+  var prev = D.dni.filter(function(d){ return d.id < datum; })[0];
+  var sk = [];
+  if (prev && prev.skupiny){
+    var seen = {};
+    prev.skupiny.forEach(function(g){ var k = g.clenovia.join('|'); if (seen[k]) return; seen[k] = 1; sk.push({ nazov: g.nazov, clenovia: g.clenovia.slice(), sektor: g.sektor, od: '07:00', do: '16:00', obed: true, medzery: 0, proporcne: !!g.proporcne, poznamka: '' }); });
+  } else {
+    var grp = {};
+    D.strihaci.filter(function(s){ return s.aktivny !== false; }).forEach(function(s){ var k = s.skupina || s.meno; (grp[k] = grp[k] || []).push(s.meno); });
+    Object.keys(grp).forEach(function(k){ sk.push({ nazov: k, clenovia: grp[k], sektor: null, od: '07:00', do: '16:00', obed: true, medzery: 0, proporcne: /support/i.test(k), poznamka: '' }); });
+  }
+  var sec = prev && prev.skupiny && prev.skupiny[0] ? prev.skupiny[0].sektor : null;
+  sk.forEach(function(g){ g.sektor = g.sektor || sec; });
+  S = { datum: datum, sektor: sec, skupiny: sk, poznamka: '', ulozene: false };
+  saveDraft();
+}
+
+/* ---------- výpočet ---------- */
+function vypocitaj(skupiny){
+  // čisté hodiny skupiny = členovia × (do − od − obed); proporčné skupiny podľa ostatných v rovnakom sektore
+  var out = skupiny.map(function(g){
+    var s = sekt(g.sektor), n = g.clenovia.length || 1, h = null;
+    if (!g.proporcne){ h = Math.max(0, (mins(g.do) - mins(g.od)) / 60 - (g.obed ? PRESTAVKA : 0)); }
+    return { g: g, s: s, n: n, h1: h };
+  });
+  out.forEach(function(x){
+    if (!x.g.proporcne) return;
+    var ref = out.filter(function(r){ return !r.g.proporcne && r.g.sektor === x.g.sektor && r.g.medzery > 0 && r.h1 > 0; });
+    if (!x.g.medzery){ x.h1 = 0; x.info = 'Len kontrola (bez medzier) – hodiny sa do plnenia nezapočítavajú.'; return; }
+    if (!ref.length){ x.h1 = 0; x.chyba = 'Proporčný čas: v tom istom sektore nie sú iné skupiny s medzerami.'; return; }
+    var hAvg = ref.reduce(function(a, r){ return a + r.h1; }, 0) / ref.length;
+    var mAvg = ref.reduce(function(a, r){ return a + r.g.medzery / r.n; }, 0) / ref.length;
+    x.h1 = hAvg * (x.g.medzery / x.n) / mAvg;
+  });
+  out.forEach(function(x){
+    x.oh = x.h1 * x.n;                                   // človekohodiny
+    x.normh = x.s ? x.g.medzery * minMed(x.s) / 60 : null; // hodiny podľa normy
+    x.pl = x.oh > 0 && x.normh !== null ? x.normh / x.oh : null;
+    x.minMed = x.g.medzery > 0 ? x.oh * 60 / x.g.medzery : null;
+  });
+  return out;
+}
+function suma(v){ var oh = 0, nh = 0, m = 0; v.forEach(function(x){ if (x.s){ oh += x.oh; nh += x.normh || 0; m += x.g.medzery; } }); return { oh: oh, nh: nh, med: m, pl: oh > 0 ? nh / oh : null }; }
+
+/* ---------- vykreslenie ---------- */
+function render(){
+  $app.textContent = '';
+  var t = el('div', 'top'); t.appendChild(el('h1', null, 'Slovberry · zimný rez'));
+  var a = el('div', 'mut', short(U.meno) + ' · ' + ROLY[U.sb] + ' · '); a.appendChild(btn('lnk', 'odhlásiť', function(){ auth.signOut(); })); t.appendChild(a);
+  $app.appendChild(t);
+  var tabs = el('div', 'tabs');
+  [['den', 'Zápis dňa'], ['norma', 'Normy a návod'], ['prehlad', 'Prehľad'], ['nast', 'Nastavenia']].forEach(function(x){ tabs.appendChild(btn(TAB === x[0] ? 'on' : '', x[1], function(){ TAB = x[0]; render(); window.scrollTo(0, 0); })); });
+  $app.appendChild(tabs);
+  if (!D.sektory.length){ prazdne(); return; }
+  ({ den: renderDen, norma: renderNorma, prehlad: renderPrehlad, nast: renderNast })[TAB]();
+}
+function prazdne(){
+  var c = el('div', 'card');
+  c.appendChild(el('p', null, 'Modul zatiaľ nemá nastavené sektory, normy a strihačov.'));
+  if (isSbAdmin()) c.appendChild(btn('bigb', 'Naplniť východiskové údaje Slovberry', seed));
+  else c.appendChild(el('p', 'mut', 'Požiadajte správcu, aby údaje naplnil.'));
+  $app.appendChild(c);
+}
+
+function normCard(s, compact){
+  var c = el('div', 'card norm ' + plod(s));
+  c.appendChild(el('h3', null, s.nazov));
+  c.appendChild(el('div', 'mut', s.plodina + ' · ' + s.odroda + ' · rady ' + (s.rady || '–') + ' · ' + s.medzier + ' medzier' + (s.rastlin ? ' · ' + s.rastlin.toLocaleString('sk') + ' rastlín' : '')));
+  var b = el('div', 'big3');
+  [[num(minMed(s), 1), 'min na medzeru'], [s.rastlin ? num(minRast(s), 2) : '–', 'min na rastlinu'], [num(2 * DEN_H * 60 / minMed(s), 1), 'medzier / dvojica / deň']].forEach(function(x){ var d = el('div'); d.appendChild(el('b', null, x[0])); d.appendChild(el('span', null, x[1])); b.appendChild(d); });
+  c.appendChild(b);
+  c.appendChild(el('div', 'mut', 'Norma ' + s.norma_hha + ' h/ha · spolu ' + num(s.norma_hha * s.plocha, 0) + ' h za sektor' + (s.pozn_normy ? ' · ' + s.pozn_normy : '')));
+  if (!compact){
+    var nv = D.navody.find(function(n){ return n.id === s.navod; });
+    var det = el('details'); det.style.marginTop = '8px';
+    det.appendChild(el('summary', null, nv ? 'Strihací návod – ' + nv.nazov : 'Strihací návod'));
+    var body = el('div', 'navod');
+    if (nv) mdInto(body, nv.text); else body.appendChild(el('p', 'mut', 'Pre túto plodinu zatiaľ nie je návod. Doplní správca v Nastaveniach.'));
+    det.appendChild(body); c.appendChild(det);
+  }
+  return c;
+}
+function mdInto(node, txt){
+  // jednoduchý markdown: # nadpis, 1. zoznam, - zoznam, odseky; **tučné**
+  var list = null, lt = null;
+  String(txt || '').split('\n').forEach(function(line){
+    var l = line.trim(), m;
+    function inl(e, t){ t.split(/(\*\*[^*]+\*\*)/).forEach(function(p){ if (/^\*\*/.test(p)) e.appendChild(el('b', null, p.slice(2, -2))); else e.appendChild(document.createTextNode(p)); }); return e; }
+    if (!l){ list = null; return; }
+    if ((m = l.match(/^#+\s*(.*)/))){ list = null; node.appendChild(inl(el('h4'), m[1])); return; }
+    if ((m = l.match(/^(\d+)[.)]\s+(.*)/))){ if (!list || lt !== 'ol'){ list = el('ol'); lt = 'ol'; node.appendChild(list); } list.appendChild(inl(el('li'), m[2])); return; }
+    if ((m = l.match(/^[-•*]\s+(.*)/))){ if (!list || lt !== 'ul'){ list = el('ul'); lt = 'ul'; node.appendChild(list); } list.appendChild(inl(el('li'), m[1])); return; }
+    list = null; node.appendChild(inl(el('p'), l));
+  });
+}
+
+/* ----- zápis dňa ----- */
+function renderDen(){
+  var ro = !canWrite();
+  var dr = el('div', 'f2');
+  var di = el('input'); di.type = 'date'; di.value = S.datum; di.disabled = ro;
+  di.onchange = function(){ if (!di.value) return; newDraft(di.value); render(); };
+  dr.appendChild(di);
+  var ex = D.dni.find(function(d){ return d.id === S.datum; });
+  dr.appendChild(el('div', ex ? 'ok' : 'mut', ex ? 'Deň je uložený' + (ex.upravil ? ' (' + short(ex.upravil) + ')' : '') : fmtDay(S.datum))).style.margin = '0';
+  $app.appendChild(dr);
+  $app.appendChild(el('div', 'lab', 'Sektor, ktorý sa dnes strihá'));
+  var g = el('div', 'grid');
+  D.sektory.filter(function(s){ return s.aktivny !== false; }).forEach(function(s){
+    var b = btn(plod(s) + (S.sektor === s.id ? ' on' : ''), '', function(){ if (ro) return; var old = S.sektor; S.sektor = s.id; S.skupiny.forEach(function(x){ if (!x.sektor || x.sektor === old) x.sektor = s.id; }); saveDraft(); buzz(); render(); });
+    b.appendChild(el('b', null, s.kratky || s.id)); b.appendChild(document.createTextNode(s.odroda)); g.appendChild(b);
+  });
+  $app.appendChild(g);
+  var cs = sekt(S.sektor);
+  if (cs){ $app.appendChild(el('div', 'lab', 'Aktuálna norma')); $app.appendChild(normCard(cs, false)); }
+  else $app.appendChild(el('div', 'warn', 'Vyberte sektor – zobrazí sa norma a návod.'));
+  $app.appendChild(el('div', 'lab', 'Skupiny (dvojice) – čas a hotové medzery'));
+  var v = vypocitaj(S.skupiny);
+  S.skupiny.forEach(function(gr, i){ $app.appendChild(grpCard(gr, v[i], i, ro)); });
+  if (!ro) $app.appendChild(btn('sec', '+ Pridať skupinu', function(){ S.skupiny.push({ nazov: 'Skupina ' + (S.skupiny.length + 1), clenovia: [], sektor: S.sektor, od: '07:00', do: '16:00', obed: true, medzery: 0, proporcne: false, poznamka: '' }); saveDraft(); render(); }));
+  var nep = D.strihaci.filter(function(s){ return s.aktivny !== false && !S.skupiny.some(function(x){ return x.clenovia.indexOf(s.meno) >= 0; }); }).map(function(s){ return s.meno; });
+  if (nep.length) $app.appendChild(el('div', 'mut', 'Dnes nezapísaní (neprítomní): ' + nep.join(', '))).style.margin = '8px 2px';
+  var pz = el('textarea'); pz.placeholder = 'Poznámka k dňu (počasie, problémy, kontrola kvality…)'; pz.value = S.poznamka || ''; pz.style.minHeight = '60px'; pz.disabled = ro;
+  pz.oninput = function(){ S.poznamka = pz.value; saveDraft(); };
+  $app.appendChild(el('div', 'lab', 'Poznámka')); $app.appendChild(pz);
+  var sm = suma(v);
+  var tot = el('div', 'card');
+  tot.appendChild(el('h3', null, 'Deň spolu'));
+  var b3 = el('div', 'big3');
+  [[String(sm.med), 'medzier'], [num(sm.oh, 1), 'človekohodín'], [pct(sm.pl), 'plnenie normy']].forEach(function(x){ var d = el('div'); d.appendChild(el('b', null, x[0])); d.appendChild(el('span', null, x[1])); b3.appendChild(d); });
+  tot.appendChild(b3);
+  $app.appendChild(tot);
+  if (!ro){
+    var chyby = kontrola(v);
+    if (chyby.length) chyby.forEach(function(c){ $app.appendChild(el('div', 'warn', c)); });
+    var bar = el('div', 'bar'), inn = el('div', 'in');
+    inn.appendChild(btn('bigb', ex ? 'Uložiť zmeny dňa' : 'Uložiť deň', function(){ ulozDen(v); }));
+    bar.appendChild(inn); $app.appendChild(bar);
+  }
+}
+function grpCard(gr, x, i, ro){
+  var c = el('div', 'card');
+  var h = el('div', 'row');
+  var nm = el('input'); nm.type = 'text'; nm.value = gr.nazov; nm.disabled = ro; nm.style.cssText = 'font-weight:700;min-height:38px;max-width:60%';
+  nm.onchange = function(){ gr.nazov = nm.value.trim() || gr.nazov; saveDraft(); };
+  h.appendChild(nm);
+  if (!ro) h.appendChild(btn('lnk', 'odstrániť', function(){ if (!confirm('Odstrániť skupinu ' + gr.nazov + '?')) return; S.skupiny.splice(i, 1); saveDraft(); render(); }));
+  c.appendChild(h);
+  var ch = el('div', 'chips');
+  gr.clenovia.forEach(function(m){ ch.appendChild(btn('chip on', m + (ro ? '' : ' ✕'), function(){ if (ro) return; gr.clenovia.splice(gr.clenovia.indexOf(m), 1); saveDraft(); render(); })); });
+  if (!ro) ch.appendChild(btn('chip', '+ člen', function(){ vyberCloveka(gr); }));
+  c.appendChild(ch);
+  if (gr.sektor !== S.sektor){
+    var s2 = sekt(gr.sektor); c.appendChild(el('div', 'warn', 'Táto skupina strihá v inom sektore: ' + (s2 ? s2.nazov : '–')));
+  }
+  if (!ro){
+    var sel = el('select'); D.sektory.forEach(function(s){ var o = el('option', null, s.nazov); o.value = s.id; if (s.id === gr.sektor) o.selected = true; sel.appendChild(o); });
+    sel.onchange = function(){ gr.sektor = sel.value; saveDraft(); render(); };
+    var dt = el('details'); dt.appendChild(el('summary', 'mut', 'iný sektor, obed, proporčný čas, poznámka')); dt.style.margin = '4px 0';
+    var w = el('div'); w.style.cssText = 'display:grid;gap:8px;margin-top:8px';
+    w.appendChild(sel);
+    var ob = el('label', 'row'); var cb = el('input'); cb.type = 'checkbox'; cb.checked = gr.obed; cb.onchange = function(){ gr.obed = cb.checked; saveDraft(); render(); };
+    ob.appendChild(el('span', null, 'Odpočítať obed 0,5 h na osobu')); ob.appendChild(cb); w.appendChild(ob);
+    var pr = el('label', 'row'); var cp = el('input'); cp.type = 'checkbox'; cp.checked = !!gr.proporcne; cp.onchange = function(){ gr.proporcne = cp.checked; saveDraft(); render(); };
+    pr.appendChild(el('span', null, 'Strihal popri kontrole – čas dopočítať proporčne (support)')); pr.appendChild(cp); w.appendChild(pr);
+    var po = el('input'); po.type = 'text'; po.placeholder = 'poznámka ku skupine'; po.value = gr.poznamka || ''; po.onchange = function(){ gr.poznamka = po.value; saveDraft(); }; w.appendChild(po);
+    dt.appendChild(w); c.appendChild(dt);
+  }
+  if (!gr.proporcne){
+    var f = el('div', 'f2');
+    ['od', 'do'].forEach(function(k){
+      var w = el('div'); w.appendChild(el('div', 'mut', k === 'od' ? 'Začiatok' : 'Koniec'));
+      var tb = el('div', 'tb');
+      tb.appendChild(btn('', '−', function(){ if (ro) return; gr[k] = hm(Math.max(240, mins(gr[k]) - 15)); saveDraft(); render(); }));
+      tb.appendChild(el('b', null, gr[k]));
+      tb.appendChild(btn('', '+', function(){ if (ro) return; gr[k] = hm(Math.min(1320, mins(gr[k]) + 15)); saveDraft(); render(); }));
+      w.appendChild(tb); f.appendChild(w);
+    });
+    c.appendChild(f);
+  } else c.appendChild(el('div', 'mut', 'Čas sa dopočíta z ostatných skupín v sektore podľa počtu medzier na osobu.'));
+  c.appendChild(el('div', 'mut', 'Hotové medzery')).style.marginTop = '8px';
+  var md = el('div', 'med');
+  [['−5', -5], ['−1', -1]].forEach(function(z){ md.appendChild(btn('', z[0], function(){ if (ro) return; gr.medzery = Math.max(0, gr.medzery + z[1]); saveDraft(); buzz(); render(); })); });
+  md.appendChild(el('b', null, String(gr.medzery)));
+  [['+1', 1], ['+5', 5]].forEach(function(z){ md.appendChild(btn('p', z[0], function(){ if (ro) return; gr.medzery += z[1]; saveDraft(); buzz(); render(); })); });
+  c.appendChild(md);
+  var r = el('div', 'res');
+  var l = el('span'); l.appendChild(document.createTextNode('človekohodín ')); l.appendChild(el('b', null, num(x.oh, 2)));
+  l.appendChild(document.createTextNode(' · min/medzeru ')); l.appendChild(el('b', null, num(x.minMed, 1)));
+  if (x.s) { l.appendChild(document.createTextNode(' (norma ' + num(minMed(x.s), 1) + ')')); }
+  r.appendChild(l); r.appendChild(pill(x.pl));
+  c.appendChild(r);
+  if (x.chyba) c.appendChild(el('div', 'warn', x.chyba));
+  if (x.info) c.appendChild(el('div', 'mut', x.info));
+  return c;
+}
+function vyberCloveka(gr){
+  var busy = {}; S.skupiny.forEach(function(x){ x.clenovia.forEach(function(m){ busy[m] = 1; }); });
+  var vol = D.strihaci.filter(function(s){ return s.aktivny !== false && !busy[s.meno]; });
+  if (!vol.length){ toast('Všetci strihači sú už v skupinách'); return; }
+  var ov = el('div'); ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:flex-end;z-index:20';
+  var p = el('div'); p.style.cssText = 'background:var(--bg);width:100%;max-height:80vh;overflow:auto;border-radius:18px 18px 0 0;padding:14px 12px 24px';
+  var inn = el('div'); inn.style.cssText = 'max-width:560px;margin:0 auto';
+  inn.appendChild(el('h3', null, 'Kto sa pridá k ' + gr.nazov + '?'));
+  var g = el('div', 'grid');
+  vol.forEach(function(s){ g.appendChild(btn('', s.meno, function(){ gr.clenovia.push(s.meno); saveDraft(); ov.remove(); render(); })); });
+  inn.appendChild(g); inn.appendChild(btn('sec', 'Zavrieť', function(){ ov.remove(); })).style.marginTop = '10px';
+  p.appendChild(inn); ov.appendChild(p); ov.onclick = function(e){ if (e.target === ov) ov.remove(); };
+  document.body.appendChild(ov);
+}
+function kontrola(v){
+  var c = [], kto = {};
+  v.forEach(function(x){
+    if (!x.g.clenovia.length) c.push(x.g.nazov + ': nemá žiadnych členov.');
+    if (!x.s) c.push(x.g.nazov + ': nie je vybraný sektor.');
+    if (!x.g.proporcne && mins(x.g.do) <= mins(x.g.od)) c.push(x.g.nazov + ': koniec musí byť po začiatku.');
+    x.g.clenovia.forEach(function(m){ if (kto[m]) c.push(m + ' je v dvoch skupinách (' + kto[m] + ', ' + x.g.nazov + ').'); kto[m] = x.g.nazov; });
+  });
+  if (v.every(function(x){ return !x.g.medzery; })) c.push('Žiadna skupina nemá zapísané medzery.');
+  return c;
+}
+function ulozDen(v){
+  var ch = kontrola(v).filter(function(t){ return !/Žiadna skupina/.test(t); });
+  if (ch.length){ toast('Najprv opravte upozornenia'); return; }
+  var doc = {
+    datum: S.datum, poznamka: S.poznamka || '',
+    skupiny: S.skupiny.map(function(g, i){ var x = v[i]; return { nazov: g.nazov, clenovia: g.clenovia.slice(), sektor: g.sektor, od: g.od, do: g.do, obed: !!g.obed, medzery: g.medzery, proporcne: !!g.proporcne, poznamka: g.poznamka || '', clovekohodiny: Math.round(x.oh * 1000) / 1000, norma_h: x.normh === null ? null : Math.round(x.normh * 1000) / 1000 }; }),
+    nepritomni: D.strihaci.filter(function(s){ return s.aktivny !== false && !S.skupiny.some(function(x){ return x.clenovia.indexOf(s.meno) >= 0; }); }).map(function(s){ return s.meno; }),
+    upravil: U.meno, upravene: new Date().toISOString()
+  };
+  fs.doc('sb_dni/' + S.datum).set(doc).then(function(){ S.ulozene = true; saveDraft(); toast('Deň ' + S.datum + ' uložený'); }, function(e){ toast(errText(e)); });
+}
+
+/* ----- normy a návod ----- */
+function renderNorma(){
+  $app.appendChild(el('div', 'mut', 'Normy pre všetky sektory Slovberry (predpis výkonu 2026/27). Deň = ' + num(DEN_H, 1) + ' h čistej práce na osobu.')).style.marginBottom = '8px';
+  D.sektory.forEach(function(s){ $app.appendChild(normCard(s, false)); });
+}
+
+/* ----- prehľad ----- */
+function renderPrehlad(){
+  var all = [];
+  D.dni.slice().sort(function(a, b){ return a.id < b.id ? -1 : 1; }).forEach(function(d){ vypocitaj(d.skupiny || []).forEach(function(x){ all.push({ d: d, x: x }); }); });
+  $app.appendChild(el('div', 'lab', 'Postup po sektoroch'));
+  var c = el('div', 'card scroll'), t = el('table'), hr = el('tr');
+  ['Sektor', 'Medzier', 'Hotovo', 'Človeko-h', 'Norma h', 'Plnenie'].forEach(function(h, i){ hr.appendChild(el('th', i ? 'n' : '', h)); }); t.appendChild(hr);
+  D.sektory.forEach(function(s){
+    var xs = all.filter(function(a){ return a.x.g.sektor === s.id; }); if (!xs.length) return;
+    var med = xs.reduce(function(a, b){ return a + b.x.g.medzery; }, 0), oh = xs.reduce(function(a, b){ return a + b.x.oh; }, 0), nh = xs.reduce(function(a, b){ return a + (b.x.normh || 0); }, 0);
+    var r = el('tr'); r.appendChild(el('td', null, s.nazov)); r.appendChild(el('td', 'n', String(s.medzier)));
+    var td = el('td', 'n'); td.appendChild(document.createTextNode(med + ' (' + Math.round(med / s.medzier * 100) + ' %)')); var pg = el('div', 'prog'); var ii = el('i'); ii.style.width = Math.min(100, med / s.medzier * 100) + '%'; pg.appendChild(ii); td.appendChild(pg); r.appendChild(td);
+    r.appendChild(el('td', 'n', num(oh, 1))); r.appendChild(el('td', 'n', num(nh, 1))); var tp = el('td', 'n'); tp.appendChild(pill(oh ? nh / oh : null)); r.appendChild(tp);
+    t.appendChild(r);
+  });
+  c.appendChild(t); $app.appendChild(c);
+  $app.appendChild(el('div', 'lab', 'Po dňoch'));
+  c = el('div', 'card scroll'); t = el('table'); hr = el('tr');
+  ['Dátum', 'Sektor', 'Medzier', 'Človeko-h', 'Plnenie'].forEach(function(h, i){ hr.appendChild(el('th', i > 1 ? 'n' : '', h)); }); t.appendChild(hr);
+  var byDay = {};
+  all.forEach(function(a){ var k = a.d.id + '|' + a.x.g.sektor; var o = byDay[k] = byDay[k] || { d: a.d.id, s: a.x.s, med: 0, oh: 0, nh: 0 }; o.med += a.x.g.medzery; o.oh += a.x.oh; o.nh += a.x.normh || 0; });
+  Object.keys(byDay).sort().reverse().forEach(function(k){ var o = byDay[k], r = el('tr'); r.appendChild(el('td', null, o.d.slice(8, 10) + '.' + o.d.slice(5, 7) + '.')); r.appendChild(el('td', null, o.s ? o.s.kratky || o.s.id : '?')); r.appendChild(el('td', 'n', String(o.med))); r.appendChild(el('td', 'n', num(o.oh, 1))); var tp = el('td', 'n'); tp.appendChild(pill(o.oh ? o.nh / o.oh : null)); r.appendChild(tp); t.appendChild(r); });
+  c.appendChild(t); $app.appendChild(c);
+  $app.appendChild(el('div', 'lab', 'Po ľuďoch (celá sezóna)'));
+  var P = {};
+  all.forEach(function(a){ a.x.g.clenovia.forEach(function(m){ var o = P[m] = P[m] || { h: 0, nh: 0, med: 0, dni: {} }; o.h += a.x.h1; o.nh += (a.x.normh || 0) / a.x.n; o.med += a.x.g.medzery / a.x.n; o.dni[a.d.id] = 1; }); });
+  c = el('div', 'card scroll'); t = el('table'); hr = el('tr');
+  ['Strihač', 'Dni', 'Hodiny', 'Medzier', 'Plnenie'].forEach(function(h, i){ hr.appendChild(el('th', i ? 'n' : '', h)); }); t.appendChild(hr);
+  Object.keys(P).sort(function(a, b){ return P[b].h - P[a].h; }).forEach(function(m){ var o = P[m], r = el('tr'); r.appendChild(el('td', null, m)); r.appendChild(el('td', 'n', String(Object.keys(o.dni).length))); r.appendChild(el('td', 'n', num(o.h, 1))); r.appendChild(el('td', 'n', num(o.med, 1))); var tp = el('td', 'n'); tp.appendChild(pill(o.h ? o.nh / o.h : null)); r.appendChild(tp); t.appendChild(r); });
+  c.appendChild(t); $app.appendChild(c);
+  $app.appendChild(el('div', 'lab', 'Prenos do palantíru'));
+  var ec = el('div', 'card');
+  ec.appendChild(el('div', 'mut', 'Plánovaná úloha na pracovnom PC si odtiaľto každý večer prevezme všetky dni. Ručne: tlačidlo zobrazí export.'));
+  ec.appendChild(btn('sec', 'Zobraziť export pre palantír', function(){ var pre = document.getElementById('sbExport'); if (pre){ pre.remove(); return; } pre = el('pre', null, exportText()); pre.id = 'sbExport'; ec.appendChild(pre); })).style.marginTop = '8px';
+  $app.appendChild(ec);
+}
+function exportText(){
+  var data = { format: 'slovberry-rez-export', verzia: 1, vytvorene: new Date().toISOString(),
+    sektory: D.sektory.map(function(s){ return { id: s.id, nazov: s.nazov, plodina: s.plodina, odroda: s.odroda, medzier: s.medzier, rastlin: s.rastlin || null, plocha: s.plocha, norma_hha: s.norma_hha }; }),
+    dni: D.dni.map(function(d){ return { datum: d.id, poznamka: d.poznamka || '', nepritomni: d.nepritomni || [], skupiny: d.skupiny || [], upravil: d.upravil || '', upravene: d.upravene || '' }; }) };
+  var json = JSON.stringify(data);
+  return '===SB-EXPORT-ZACIATOK=== dlzka ' + json.length + '\n' + json + '\n===SB-EXPORT-KONIEC===';
+}
+
+/* ----- nastavenia ----- */
+function renderNast(){
+  if (!isSbAdmin()){ $app.appendChild(el('div', 'card mut', 'Nastavenia mení správca modulu.')); return; }
+  // strihači
+  $app.appendChild(el('div', 'lab', 'Strihači (skupina = predvolená dvojica)'));
+  var c = el('div', 'card scroll'), t = el('table'), hr = el('tr');
+  ['Meno', 'Skupina', 'Aktívny', ''].forEach(function(h){ hr.appendChild(el('th', null, h)); }); t.appendChild(hr);
+  D.strihaci.forEach(function(s){
+    var r = el('tr');
+    var a = el('input'); a.type = 'text'; a.value = s.meno; a.onchange = function(){ fs.doc('sb_strihaci/' + s.id).update({ meno: a.value.trim() }); };
+    var b = el('input'); b.type = 'text'; b.value = s.skupina || ''; b.onchange = function(){ fs.doc('sb_strihaci/' + s.id).update({ skupina: b.value.trim() }); };
+    var k = el('input'); k.type = 'checkbox'; k.checked = s.aktivny !== false; k.onchange = function(){ fs.doc('sb_strihaci/' + s.id).update({ aktivny: k.checked }); };
+    [a, b, k].forEach(function(x){ var td = el('td'); td.appendChild(x); r.appendChild(td); });
+    var td = el('td'); td.appendChild(btn('lnk', 'zmazať', function(){ if (confirm('Zmazať ' + s.meno + '? (Uložené dni zostanú.)')) fs.doc('sb_strihaci/' + s.id).delete(); })); r.appendChild(td);
+    t.appendChild(r);
+  });
+  c.appendChild(t);
+  var nf = el('div', 'f3'); nf.style.marginTop = '8px';
+  var nm = el('input'); nm.type = 'text'; nm.placeholder = 'Meno Priezvisko'; var ns = el('input'); ns.type = 'text'; ns.placeholder = 'Dvojica 5';
+  nf.appendChild(nm); nf.appendChild(ns); nf.appendChild(btn('sec', 'Pridať', function(){ if (!nm.value.trim()) return; fs.collection('sb_strihaci').add({ meno: nm.value.trim(), skupina: ns.value.trim(), aktivny: true, poradie: D.strihaci.length + 1 }); }));
+  c.appendChild(nf); $app.appendChild(c);
+  // normy
+  $app.appendChild(el('div', 'lab', 'Sektory a normy'));
+  c = el('div', 'card scroll'); t = el('table'); hr = el('tr');
+  ['Sektor', 'Medzier', 'Rastlín', 'Plocha ha', 'Norma h/ha', 'min/med.'].forEach(function(h, i){ hr.appendChild(el('th', i ? 'n' : '', h)); }); t.appendChild(hr);
+  D.sektory.forEach(function(s){
+    var r = el('tr'); r.appendChild(el('td', null, s.nazov));
+    [['medzier', 1], ['rastlin', 1], ['plocha', 0.001], ['norma_hha', 1]].forEach(function(f){
+      var td = el('td', 'n'), i = el('input'); i.type = 'number'; i.step = f[1]; i.value = s[f[0]]; i.style.cssText = 'width:84px;min-height:36px;text-align:right';
+      i.onchange = function(){ var o = {}; o[f[0]] = +i.value; fs.doc('sb_sektory/' + s.id).update(o).then(function(){ toast('Uložené'); }); };
+      td.appendChild(i); r.appendChild(td);
+    });
+    r.appendChild(el('td', 'n', num(minMed(s), 1)));
+    t.appendChild(r);
+  });
+  c.appendChild(t); $app.appendChild(c);
+  // návody
+  $app.appendChild(el('div', 'lab', 'Strihacie návody'));
+  D.navody.forEach(function(n){
+    var cc = el('div', 'card'); cc.appendChild(el('h3', null, n.nazov));
+    cc.appendChild(el('div', 'mut', 'Použitý pri: ' + D.sektory.filter(function(s){ return s.navod === n.id; }).map(function(s){ return s.kratky || s.id; }).join(', ')));
+    var ta = el('textarea'); ta.value = n.text || ''; ta.style.minHeight = '180px'; cc.appendChild(ta);
+    cc.appendChild(btn('sec', 'Uložiť návod', function(){ fs.doc('sb_navody/' + n.id).update({ text: ta.value, upravene: new Date().toISOString(), upravil: U.meno }).then(function(){ toast('Návod uložený'); }); })).style.marginTop = '6px';
+    $app.appendChild(cc);
+  });
+  var cn = el('div', 'card'); cn.appendChild(el('h3', null, 'Nový návod (napr. čučoriedky)'));
+  var nn = el('input'); nn.type = 'text'; nn.placeholder = 'Názov, napr. Čučoriedky – poradca …'; cn.appendChild(nn);
+  var np = el('div', 'chips'); var vyb = {};
+  D.sektory.forEach(function(s){ var b = btn('chip', s.kratky || s.id, function(){ vyb[s.id] = !vyb[s.id]; b.className = 'chip' + (vyb[s.id] ? ' on' : ''); }); np.appendChild(b); });
+  cn.appendChild(el('div', 'mut', 'Pre sektory:')); cn.appendChild(np);
+  cn.appendChild(btn('sec', 'Vytvoriť', function(){ if (!nn.value.trim()) return; fs.collection('sb_navody').add({ nazov: nn.value.trim(), text: '# ' + nn.value.trim() + '\n\n1. …' }).then(function(ref){ var b = fs.batch(); Object.keys(vyb).filter(function(k){ return vyb[k]; }).forEach(function(k){ b.update(fs.doc('sb_sektory/' + k), { navod: ref.id }); }); return b.commit(); }).then(function(){ toast('Návod vytvorený'); }); }));
+  $app.appendChild(cn);
+  // používatelia
+  if (U.evAdmin) renderUsers();
+}
+function renderUsers(){
+  $app.appendChild(el('div', 'lab', 'Prístup k modulu Slovberry'));
+  var c = el('div', 'card scroll'); $app.appendChild(c);
+  c.appendChild(el('div', 'mut', 'Oprávnenie pre Slovberry je samostatné – neovplyvňuje prístup k evidencii jadrovín.'));
+  fs.collection('users').get().then(function(q){
+    var t = el('table'), hr = el('tr'); ['Používateľ', 'Slovberry'].forEach(function(h){ hr.appendChild(el('th', null, h)); }); t.appendChild(hr);
+    q.docs.forEach(function(d){
+      var u = d.data(), r = el('tr'); r.appendChild(el('td', null, (u.meno || '') + ' · ' + (u.email || '')));
+      var s = el('select'); [['', 'bez prístupu']].concat(Object.keys(ROLY).map(function(k){ return [k, ROLY[k]]; })).forEach(function(o){ var e = el('option', null, o[1]); e.value = o[0]; if ((u.sb_rola || '') === o[0]) e.selected = true; s.appendChild(e); });
+      if (u.rola === 'admin' && !u.sb_rola){ s.title = 'Správca evidencie má prístup automaticky'; }
+      s.onchange = function(){ fs.doc('users/' + d.id).update({ sb_rola: s.value || firebase.firestore.FieldValue.delete() }).then(function(){ toast('Uložené'); }, function(e){ toast(errText(e)); }); };
+      var td = el('td'); td.appendChild(s); r.appendChild(td); t.appendChild(r);
+    });
+    c.appendChild(t);
+    var f = el('div'); f.style.cssText = 'display:grid;gap:8px;margin-top:10px';
+    f.appendChild(el('b', null, 'Nový používateľ len pre Slovberry'));
+    var m = el('input'); m.type = 'text'; m.placeholder = 'Meno'; var e = el('input'); e.type = 'email'; e.placeholder = 'e-mail';
+    var r2 = el('select'); Object.keys(ROLY).forEach(function(k){ var o = el('option', null, ROLY[k]); o.value = k; if (k === 'zapisovatel') o.selected = true; r2.appendChild(o); });
+    var msg = el('div', 'mut');
+    [m, e, r2].forEach(function(x){ f.appendChild(x); });
+    f.appendChild(btn('sec', 'Vytvoriť účet a poslať e-mail na nastavenie hesla', function(){
+      var email = e.value.trim().toLowerCase(); if (!email || !m.value.trim()){ msg.textContent = 'Vyplňte meno a e-mail.'; return; }
+      var pw = Math.random().toString(36).slice(2, 10) + 'Aa1!';
+      var sec = firebase.apps.find(function(a){ return a.name === 'sbSec'; }) || firebase.initializeApp(window.FIREBASE_CONFIG, 'sbSec');
+      sec.auth().createUserWithEmailAndPassword(email, pw).then(function(cred){
+        return fs.doc('users/' + cred.user.uid).set({ email: email, meno: m.value.trim(), rola: 'zablokovany', sb_rola: r2.value, vytvorene: new Date().toISOString(), vytvoril: U.email })
+          .then(function(){ return sec.auth().sendPasswordResetEmail(email); }).then(function(){ return sec.auth().signOut(); });
+      }).then(function(){ msg.textContent = 'Účet vytvorený. Na ' + email + ' prišiel e-mail na nastavenie hesla. (Evidencia jadrovín: bez prístupu.)'; renderAgain(); }, function(x){ msg.textContent = errText(x); });
+    }));
+    f.appendChild(msg); c.appendChild(f);
+  });
+  function renderAgain(){ setTimeout(render, 1500); }
+}
+
+/* ---------- východiskové údaje ---------- */
+var NAVOD_RIB = '# Zimný rez ríbezlí – postup (Johan Sonneveld, 17. 12. 2026)\n\n**Strihá sa v kolách cez celé pole, nie ker po kri.**\n\n1. Odstrániť všetko staré drevo.\n2. Zakrátiť vrcholy konárov na požadovanú výšku.\n3. Vybrať a ponechať správny počet jednoročných výhonov na hlavný kmeň.\n4. K jari podľa potreby odstrániť nežiaduce púčiky okolo hlavných kmeňov (hlavne Junifer).\n\n# Na čo dávať pozor\n\n- Rovada: jednoduchý rez, plynulá práca.\n- Marlena: viac posudzovania, menej strihania.\n- Junifer a Jonkheer van Tets: starostlivý výber konárov a výhonov.\n- Správny výber výhonov je rovnako dôležitý ako rýchlosť – kontroluje sa aj kvalita rezu.';
+var SEED_S = [
+  // id, krátky, názov, plodina, odroda, rady, medzier, rastlín, plocha, norma, pozn
+  ['T25', 'T25', 'Tunel 2025', 'Čučoriedky', 'Duke', '1–36', 396, 3960, 1.00, 233, 'poradca 200 h/ha pri 3 400 rastl./ha, prepočet na našu hustotu'],
+  ['T22', 'T22', 'Tunel 2022', 'Čučoriedky', 'Duke', '1–27', 270, 2943, 0.56, 387, 'poradca 250 h/ha pri 3 400 rastl./ha, prepočet na našu hustotu'],
+  ['CHR', 'CHR', 'Hrádze A + B', 'Čučoriedky', 'Duke', '116 radov', 1220, 14762, 2.60, 251, 'poradca 150 h/ha pri 3 400 rastl./ha, prepočet na našu hustotu'],
+  ['RIB16-ROV', 'R16 Rov', 'Ríbezle 2016 – Rovada', 'Ríbezle', 'Rovada', '1–33', 363, 8712, 0.725, 200, 'Johan Sonneveld'],
+  ['RIB16-JVT', 'R16 Jonk', 'Ríbezle 2016 – Jonkheer van Tets', 'Ríbezle', 'Jonkheer van Tets', '34–46, 57–58', 165, 3968, 0.33, 300, 'Jozef 19. 12., ako Junifer'],
+  ['RIB16-JUN', 'R16 Jun', 'Ríbezle 2016 – Junifer', 'Ríbezle', 'Junifer', '47–56', 110, 2628, 0.22, 300, 'Johan Sonneveld'],
+  ['RIB20-ROV', 'R20 Rov', 'Ríbezle 2020 – Rovada', 'Ríbezle', 'Rovada', '1–42', 573, 14112, 1.145, 200, 'Johan Sonneveld'],
+  ['RIB20-JVT', 'R20 Jonk', 'Ríbezle 2020 – Jonkheer van Tets', 'Ríbezle', 'Jonkheer van Tets', '43–58', 219, 5505, 0.4367, 300, 'Jozef 19. 12.'],
+  ['RKSKO-MAR', 'Kv Mar', 'Kvetináče skoré – Marlena', 'Ríbezle', 'Marlena', '1–8', 72, 2108, 0.1310, 265, 'Johan 200 h/ha pri 0,33 m, prepočet na hustotu kvetináčov'],
+  ['RKSKO-JUN', 'Kv Jun', 'Kvetináče skoré – Junifer', 'Ríbezle', 'Junifer', '9–31', 207, 6060, 0.3767, 398, 'Johan 300 h/ha pri 0,33 m, prepočet na hustotu kvetináčov'],
+  ['RKROV', 'Kv Rov', 'Kvetináče Rovada', 'Ríbezle', 'Rovada', '1–35', 350, 7140, 0.4732, 249, 'Johan 200 h/ha pri 0,33 m, prepočet na hustotu kvetináčov; 3 570 kvetináčov × 2 hlavy']
+];
+var SEED_T = [['Larisa Fizer', 'Dvojica 1'], ['Valentyna Ujbari', 'Dvojica 1'], ['Oleksander Hedel', 'Dvojica 2'], ['Kostiantyn Luzghan', 'Dvojica 2'], ['Olena Kundria', 'Dvojica 3'], ['Iryna Kulyk', 'Dvojica 3'], ['Oleksandra Kutsyk', 'Dvojica 4'], ['Alina Popovych', 'Dvojica 4'], ['Ivan Kovben', 'Support']];
+function seed(){
+  var b = fs.batch();
+  b.set(fs.doc('sb_navody/ribezle'), { nazov: 'Ríbezle – Johan Sonneveld', text: NAVOD_RIB, upravene: new Date().toISOString(), upravil: U.meno });
+  SEED_S.forEach(function(s, i){ b.set(fs.doc('sb_sektory/' + s[0]), { kratky: s[1], nazov: s[2], plodina: s[3], odroda: s[4], rady: s[5], medzier: s[6], rastlin: s[7], plocha: s[8], norma_hha: s[9], pozn_normy: s[10], navod: s[3] === 'Ríbezle' ? 'ribezle' : null, aktivny: true, poradie: i + 1 }); });
+  SEED_T.forEach(function(t, i){ b.set(fs.doc('sb_strihaci/t' + (i + 1)), { meno: t[0], skupina: t[1], aktivny: true, poradie: i + 1 }); });
+  b.commit().then(function(){ toast('Údaje naplnené'); }, function(e){ toast(errText(e)); });
+}
+})();
+</script>
+</body>
+</html>

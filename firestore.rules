@@ -4,6 +4,8 @@ rules_version = '2';
 //  admin        – všetko vrátane používateľov a obednej prestávky
 //  zapisovatel  – záznamy (v neschválených dňoch), strihači, normy a sadzby, schvaľovanie dní, odmeny, výplaty, fotky
 //  citatel      – len čítanie bez peňazí; citatel_mzdy – len čítanie vrátane odmien a výplat
+// Modul Slovberry (slovberry.html): samostatné oprávnenie users/{uid}.sb_rola: admin, zapisovatel, citatel
+//  (správca evidencie má v module automaticky rolu správcu); kolekcie sb_*
 service cloud.firestore {
   match /databases/{database}/documents {
     function signed() { return request.auth != null; }
@@ -13,6 +15,10 @@ service cloud.firestore {
     function isWriter() { return role() in ['admin', 'zapisovatel']; }
     function canRead() { return role() in ['admin', 'zapisovatel', 'citatel', 'citatel_mzdy']; }
     function canMoney() { return role() in ['admin', 'zapisovatel', 'citatel_mzdy']; }
+    function sbRole() { return signed() && exists(userDoc()) ? get(userDoc()).data.get('sb_rola', '') : ''; }
+    function sbAdmin() { return isAdmin() || sbRole() == 'admin'; }
+    function sbWriter() { return sbAdmin() || sbRole() == 'zapisovatel'; }
+    function sbRead() { return sbWriter() || sbRole() == 'citatel'; }
     function dayOpen(d) { return !exists(/databases/$(database)/documents/dni/$(d)); }
 
     // používatelia: každý číta svoj profil, správca všetky
@@ -83,6 +89,15 @@ service cloud.firestore {
       allow read: if canRead();
       allow create: if isWriter() && request.resource.data.img is string && request.resource.data.img.size() < 1000000;
       allow update, delete: if isAdmin();
+    }
+
+    // ---------- modul Slovberry – zimný rez (oddelené dáta) ----------
+    match /sb_sektory/{id} { allow read: if sbRead(); allow write: if sbAdmin(); }
+    match /sb_navody/{id} { allow read: if sbRead(); allow write: if sbAdmin(); }
+    match /sb_strihaci/{id} { allow read: if sbRead(); allow write: if sbAdmin(); }
+    match /sb_dni/{id} {
+      allow read: if sbRead();
+      allow write: if sbWriter() && (request.resource == null || request.resource.data.datum == id);
     }
   }
 }
