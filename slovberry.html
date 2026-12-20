@@ -67,6 +67,13 @@ td{border-bottom:1px solid var(--line);padding:5px}
 td.n,th.n{text-align:right}
 .scroll{overflow-x:auto}
 .navod{font-size:14px;line-height:1.5}
+.prav{border-left:6px solid var(--red)}
+.pb{border-top:1px solid var(--line);padding:8px 0}
+.pb:first-of-type{border-top:0}
+.pbh{font-weight:700}
+.vzor{color:#1e6b3a;font-size:14px;margin:2px 0 4px}
+.vzor b{font-size:16px}
+.pr{display:grid;grid-template-columns:110px 1fr;gap:8px;font-size:14px;padding:2px 0}
 .navod h4{margin:10px 0 4px;font-size:14px}
 .navod ol,.navod ul{margin:4px 0;padding-left:20px}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:140px;background:#1d1a2b;color:#fff;padding:10px 16px;border-radius:12px;font-size:15px;z-index:30}
@@ -255,6 +262,25 @@ function normCard(s, compact){
   }
   return c;
 }
+function prToObj(a){ return a.map(function(r){ return { blok: r[0], vzor: r[1], stare: r[2], konare: r[3], vrch: r[4] }; }); }
+function inlB(e, t){ String(t || '').split(/(\*\*[^*]+\*\*)/).forEach(function(p){ if (/^\*\*/.test(p) && /\*\*$/.test(p) && p.length > 4) e.appendChild(el('b', null, p.slice(2, -2))); else e.appendChild(document.createTextNode(p)); }); return e; }
+function pravCard(s){
+  if (!s || !s.pravidla) return null;
+  var c = el('div', 'card prav');
+  c.appendChild(el('h3', null, 'Pravidlá rezu – ' + s.nazov));
+  if (!s.pravidla.length){ c.appendChild(el('div', 'warn', (s.pravidla_pozn || 'Nová výsadba 2026 – poradca tento blok nepreberal. Pred začiatkom sa opýtajte vedúceho.'))); }
+  s.pravidla.forEach(function(r){
+    var b = el('div', 'pb');
+    b.appendChild(el('div', 'pbh', r.blok));
+    var vz = el('div', 'vzor'); vz.appendChild(document.createTextNode('VZOROVÝ RAD: ')); vz.appendChild(el('b', null, r.vzor)); b.appendChild(vz);
+    [['Staré drevo', r.stare], ['Rodivé konáre na rastlinu', r.konare], ['Zakrátenie vrchu', r.vrch]].forEach(function(x){ var d = el('div', 'pr'); d.appendChild(el('span', 'mut', x[0])); d.appendChild(inlB(el('div'), x[1])); b.appendChild(d); });
+    c.appendChild(b);
+  });
+  var v = el('div', 'mut'); v.style.marginTop = '8px';
+  inlB(v, '**Vzorový rad** = rad, v ktorom strihal poradca 3. 12. 2026 – pred začiatkom si ho prejdite, takto majú vyzerať ostrihané rastliny bloku. **Platí vždy:** staré drevo preč (Marlena s mierou) · krížiace sa a príliš silné či dlhé výhony preč · počítajte nahlas · vrch nakoniec. Tučné čísla = počty konárov na rastlinu. * Hodnota čaká na potvrdenie vedúcim – do potvrdenia platí „menej, ale kvalitnejšie“ a pýtajte sa.');
+  c.appendChild(v);
+  return c;
+}
 function mdInto(node, txt){
   // jednoduchý markdown: # nadpis, 1. zoznam, - zoznam, odseky; **tučné**
   var list = null, lt = null;
@@ -287,7 +313,7 @@ function renderDen(){
   });
   $app.appendChild(g);
   var cs = sekt(S.sektor);
-  if (cs){ $app.appendChild(el('div', 'lab', 'Aktuálna norma')); $app.appendChild(normCard(cs, false)); }
+  if (cs){ $app.appendChild(el('div', 'lab', 'Aktuálna norma')); $app.appendChild(normCard(cs, false)); var pc = pravCard(cs); if (pc) $app.appendChild(pc); }
   else $app.appendChild(el('div', 'warn', 'Vyberte sektor – zobrazí sa norma a návod.'));
   $app.appendChild(el('div', 'lab', indiv(cs) ? 'Strihači (ríbezle – každý jednotlivo) – čas a hotové medzery' : 'Skupiny (dvojice) – čas a hotové medzery'));
   if (cs && !ro && indiv(cs) && S.skupiny.some(function(x){ return x.clenovia.length > 1 && !x.proporcne; })) $app.appendChild(btn('sec', 'Rozdeliť dvojice na jednotlivcov', function(){ var n = rozdel(); saveDraft(); render(); toast(n ? 'Rozdelené' : 'Skupiny s medzerami sa nerozdeľujú'); }));
@@ -410,7 +436,7 @@ function ulozDen(v){
 /* ----- normy a návod ----- */
 function renderNorma(){
   $app.appendChild(el('div', 'mut', 'Normy pre všetky sektory Slovberry (predpis výkonu 2026/27). Deň = ' + num(DEN_H, 1) + ' h čistej práce na osobu.')).style.marginBottom = '8px';
-  D.sektory.forEach(function(s){ $app.appendChild(normCard(s, false)); });
+  D.sektory.forEach(function(s){ $app.appendChild(normCard(s, false)); var pc = pravCard(s); if (pc) $app.appendChild(pc); });
 }
 
 /* ----- prehľad ----- */
@@ -494,6 +520,14 @@ function renderNast(){
     t.appendChild(r);
   });
   c.appendChild(t); $app.appendChild(c);
+  // pravidlá po sektoroch
+  $app.appendChild(el('div', 'lab', 'Pravidlá rezu po sektoroch (jeden blok na riadok: blok | vzorový rad | staré drevo | rodivé konáre | zakrátenie vrchu; **tučné**)'));
+  D.sektory.filter(function(s){ return indiv(s); }).forEach(function(s){
+    var cc = el('div', 'card'); cc.appendChild(el('h3', null, s.nazov));
+    var ta = el('textarea'); ta.style.minHeight = '90px'; ta.value = (s.pravidla || []).map(function(r){ return [r.blok, r.vzor, r.stare, r.konare, r.vrch].join(' | '); }).join('\n'); cc.appendChild(ta);
+    cc.appendChild(btn('sec', 'Uložiť pravidlá', function(){ var a = ta.value.split('\n').map(function(l){ return l.trim(); }).filter(Boolean).map(function(l){ var p = l.split('|').map(function(x){ return x.trim(); }); return { blok: p[0] || '', vzor: p[1] || '', stare: p[2] || '', konare: p[3] || '', vrch: p[4] || '' }; }); fs.doc('sb_sektory/' + s.id).update({ pravidla: a }).then(function(){ toast('Pravidlá uložené'); }); })).style.marginTop = '6px';
+    $app.appendChild(cc);
+  });
   // návody
   $app.appendChild(el('div', 'lab', 'Strihacie návody'));
   D.navody.forEach(function(n){
@@ -563,11 +597,12 @@ var SEED_S = [
   ['RKSKO-JUN', 'Kv Jun', 'Kvetináče skoré – Junifer', 'Ríbezle', 'Junifer', '9–31', 207, 6060, 0.3767, 398, 'Johan 300 h/ha pri 0,33 m, prepočet na hustotu kvetináčov'],
   ['RKROV', 'Kv Rov', 'Kvetináče Rovada', 'Ríbezle', 'Rovada', '1–35', 350, 7140, 0.4732, 249, 'Johan 200 h/ha pri 0,33 m, prepočet na hustotu kvetináčov; 3 570 kvetináčov × 2 hlavy']
 ];
+var SEED_PR = {"RIB16-JVT": [["Jonker 2016 (rady 34–46 a 57–58)", "rad 43", "preč len to **bez rastu**; staršie drevo s jednoročnými rodivými konármi môže ostať – slabá rastlina potrebuje, čo má; **1 silný výhon zdola nechať vždy, ak je.**", "do **10** (podľa dĺžky a hrúbky); výhony pod 10 cm preč", "vo výške očí"]], "RIB16-JUN": [["Junifer 2016 – slabší blok (rady 47–56)", "rad 53", "**všetko preč** – aj keď je na ňom 1–2 rodivé konáriky; **1 silný výhon zdola nechať vždy, ak je.**", "slabé rastliny **1–2, max. 3**; silnejšie **3–4, max. 5***", "v strede medzi 2 hornými drôtmi; na slabých čapík s púčikmi"]], "RIB16-ROV": [["Rovada 2016 (rady 1–33)", "rad 30", "**všetko preč**; na slabých rastlinách preč všetko dvojročné; **1 silný výhon zdola nechať vždy, ak je.**", "**6**; až **7** ak sú veľmi krátke; pri dlhých (40–60 cm) max. **6**", "v strede medzi 2 hornými drôtmi – v celom bloku"]], "RIB20-JVT": [["Jonker 2020 (rady 43–58)", "rad 54", "preč; **1 silný výhon zdola nechať vždy, ak je.**", "**4–6** dobrých; až **10**, ak sú krátke (10 = maximum)", "v strede medzi 2 hornými drôtmi / vo výške očí"]], "RIB20-ROV": [["Rovada 2020 (rady 1–42)", "rad 30", "**všetko preč**; **1 silný výhon zdola nechať vždy, ak je.**", "**6**; až **7** ak sú veľmi krátke; pri dlhých (40–60 cm) max. **6**", "v strede medzi 2 hornými drôtmi – v celom bloku"]], "RKSKO-MAR": [["Marlena (rady 1–8, 2-ročné)", "rad 2", "max. **2 staré** (dvojročné); smie rodiť, ak to neprehnáte; **1 silný výhon zdola nechať vždy, ak je.**", "**3–4 na palicu** = 6–8 na kvetináč; na palici najviac **5 dokopy s hlavou***", "všetko **tesne nad drôtom**"]], "RKSKO-JUN": [["Junifer 2-ročný (rady 9–11)", "rad 10*", "**žiadne** dvojročné drevo; **1 silný výhon zdola nechať vždy, ak je.**", "**4–5***; vybrať najlepšie jednoročné", "staré zakrátiť na cca **20 cm nad drôtom***"], ["Junifer 3-ročný (rady 12–23)", "rad 16; tvarovanie hlavy rad 20*", "preč; **1 silný výhon zdola nechať vždy, ak je.**", "**5–6, max. 7**", "cca **10–20 cm nad drôtom** podľa pekného mladého výhonu*"], ["Junifer 4-ročný (rady 24–31)", "rad 28", "preč; **1 silný výhon zdola nechať vždy, ak je.**", "cca **6** jednoročných dĺžky 50–60 cm", "znížiť hlavu na cca **15 cm nad posledným drôtom***"]], "RKROV": []};
 var SEED_T = [['Larisa Fizer', 'Dvojica 1'], ['Valentyna Ujbari', 'Dvojica 1'], ['Oleksander Hedel', 'Dvojica 2'], ['Kostiantyn Luzghan', 'Dvojica 2'], ['Olena Kundria', 'Dvojica 3'], ['Iryna Kulyk', 'Dvojica 3'], ['Oleksandra Kutsyk', 'Dvojica 4'], ['Alina Popovych', 'Dvojica 4'], ['Ivan Kovben', 'Support']];
 function seed(){
   var b = fs.batch();
   b.set(fs.doc('sb_navody/ribezle'), { nazov: 'Ríbezle – Johan Sonneveld', text: NAVOD_RIB, upravene: new Date().toISOString(), upravil: U.meno });
-  SEED_S.forEach(function(s, i){ b.set(fs.doc('sb_sektory/' + s[0]), { kratky: s[1], nazov: s[2], plodina: s[3], odroda: s[4], rady: s[5], medzier: s[6], rastlin: s[7], plocha: s[8], norma_hha: s[9], pozn_normy: s[10], navod: s[3] === 'Ríbezle' ? 'ribezle' : null, individualne: s[3] === 'Ríbezle', aktivny: true, poradie: i + 1 }); });
+  SEED_S.forEach(function(s, i){ b.set(fs.doc('sb_sektory/' + s[0]), { kratky: s[1], nazov: s[2], plodina: s[3], odroda: s[4], rady: s[5], medzier: s[6], rastlin: s[7], plocha: s[8], norma_hha: s[9], pozn_normy: s[10], navod: s[3] === 'Ríbezle' ? 'ribezle' : null, individualne: s[3] === 'Ríbezle', pravidla: s[3] === 'Ríbezle' ? prToObj(SEED_PR[s[0]] || []) : null, aktivny: true, poradie: i + 1 }); });
   SEED_T.forEach(function(t, i){ b.set(fs.doc('sb_strihaci/t' + (i + 1)), { meno: t[0], skupina: t[1], aktivny: true, poradie: i + 1 }); });
   b.commit().then(function(){ toast('Údaje naplnené'); }, function(e){ toast(errText(e)); });
 }
