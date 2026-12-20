@@ -1,0 +1,32 @@
+name: meteo
+# Každých 6 hodín stiahne meteogram ALADIN (SHMÚ) pre Dunajskú Lužnú
+# a uloží ho do vetvy "meteo" (meteogram.png, meteogram_teplota.png, meteo.json).
+# Plánované spúšťanie funguje len z hlavnej vetvy, preto je táto úloha tu; dáta idú do vetvy meteo.
+on:
+  schedule:
+    - cron: '40 3,9,15,21 * * *'   # UTC, ~3,5 h po behoch ALADIN 00/06/12/18 UTC
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['meteo/stiahni.py', '.github/workflows/meteo.yml']
+permissions:
+  contents: write
+concurrency: meteo
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install pillow requests
+      - run: python meteo/stiahni.py /tmp/out
+      - name: Uložiť do vetvy meteo
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@users.noreply.github.com"
+          git fetch origin meteo || true
+          if git rev-parse --verify origin/meteo >/dev/null 2>&1; then git checkout -B meteo origin/meteo; else git checkout --orphan meteo && git rm -rfq .; fi
+          cp /tmp/out/* .
+          printf '# meteo\nNajnovší meteogram ALADIN (SHMÚ) pre Dunajskú Lužnú – sťahuje ho úloha .github/workflows/meteo.yml z hlavnej vetvy každých 6 hodín.\n' > README.md
+          git add meteogram.png meteogram_teplota.png meteo.json README.md
+          git commit -m "Meteogram SHMÚ $(python -c 'import json;print(json.load(open("meteo.json"))["beh"])')" || true
+          git push origin meteo
