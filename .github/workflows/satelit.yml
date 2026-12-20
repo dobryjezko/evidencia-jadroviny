@@ -1,0 +1,20 @@
+name: satelit
+on:
+  push:
+    branches: [satelit]
+    paths: ['satelit/stiahni.py', '.github/workflows/satelit.yml']
+permissions:
+  contents: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install pillow requests
+      - run: python satelit/stiahni.py
+      - run: |
+          git config user.name "github-actions"
+          git config user.email "actions@users.noreply.github.com"
+          git add satelit/sat.jpg
+          git commit -m "Satelitná snímka Slovberry (Esri World Imagery z17)" || true
+          git push
