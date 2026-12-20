@@ -11,7 +11,7 @@ on:
     paths: ['meteo/stiahni.py', '.github/workflows/meteo.yml']
 permissions:
   contents: write
-concurrency: meteo
+concurrency: vetva-meteo
 jobs:
   run:
     runs-on: ubuntu-latest

@@ -1,0 +1,37 @@
+name: barani
+# Každú hodinu stiahne dáta Barani (MeteoHelix čučoriedky, tenzometre ríbezlí) z verejného
+# widget API api.allmeteo.com a doplní 35-dňovú históriu v barani.json vo vetve "meteo".
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['barani/stiahni.py', '.github/workflows/barani.yml']
+permissions:
+  contents: write
+concurrency: vetva-meteo
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install requests
+      - name: Načítať stav z vetvy meteo
+        run: |
+          mkdir -p /tmp/stav
+          git fetch origin meteo && git show origin/meteo:barani.json > /tmp/stav/barani.json || true
+      - run: python barani/stiahni.py /tmp/stav
+      - name: Uložiť do vetvy meteo
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@users.noreply.github.com"
+          for i in 1 2 3; do
+            git fetch origin meteo && git checkout -B meteo origin/meteo
+            cp /tmp/stav/barani.json .
+            git add barani.json
+            git commit -m "Barani dáta $(date -u +%Y-%m-%dT%H:%MZ)" || exit 0
+            git push origin meteo && exit 0
+            sleep 10
+          done
+          exit 1
