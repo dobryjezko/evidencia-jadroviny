@@ -15,7 +15,7 @@ PAGE = "https://www.shmu.sk/sk/?page=1&id=meteo_num_mgram&nwp_mesto=31954"
 ROOT = "https://www.shmu.sk"
 UA = {"User-Agent": "Mozilla/5.0 (Slovberry palantir; meteogram)"}
 # pás teploty ako podiel výšky obrázka (overené na meteograme 600×923)
-TEPLOTA = (0.055, 0.245)
+TEPLOTA = (0.048, 0.207)
 
 out = sys.argv[1] if len(sys.argv) > 1 else "out"
 os.makedirs(out, exist_ok=True)
