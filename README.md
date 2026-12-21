@@ -13,7 +13,7 @@ Webová evidencia zimného rezu jabloní a hrušiek (záznamy strihačov, plneni
 | zapisovateľ (`zapisovatel`) | záznamy (v neschválených dňoch), strihači, normy a sadzby parciel, základná sadzba, schvaľovanie a odomykanie dní, výpočet odmeny, ručné hodinovky, mená na listine, všetky exporty, nahrávanie fotiek |
 | čitateľ (`citatel`) | len prezerá výkon a plnenie, bez odmien, sadzieb a výplat |
 | čitateľ s mzdami (`citatel_mzdy`) | len prezerá, vrátane odmien a výplat |
-| mzdár (`mzdar`) | vidí len záložku Výplaty a generuje výplatnú listinu, výplatné pásky a exporty (PDF, CSV, Excel); nič nemení, fotky formulárov nevidí |
+| mzdár (`mzdar`) | vidí všetko vrátane odmien, výplat a fotiek formulárov, generuje výplatnú listinu, výplatné pásky a exporty (PDF, CSV, Excel); nič nemení. Po prihlásení sa otvorí záložka Výplaty |
 | zablokovaný (`zablokovany`) | bez prístupu |
 
 ## Pravidlá databázy

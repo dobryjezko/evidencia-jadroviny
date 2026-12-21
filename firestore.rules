@@ -4,7 +4,7 @@ rules_version = '2';
 //  admin        – všetko vrátane používateľov a obednej prestávky
 //  zapisovatel  – záznamy (v neschválených dňoch), strihači, normy a sadzby, schvaľovanie dní, odmeny, výplaty, fotky
 //  citatel      – len čítanie bez peňazí; citatel_mzdy – len čítanie vrátane odmien a výplat
-//  mzdar        – len čítanie dát potrebných na výplatné listy (bez fotiek), nič nezapisuje; v aplikácii vidí len Výplaty
+//  mzdar        – vidí všetko vrátane odmien, výplat a fotiek, nič nezapisuje; po prihlásení otvorí Výplaty
 // Modul Slovberry (slovberry.html): samostatné oprávnenie users/{uid}.sb_rola: admin, zapisovatel, citatel
 //  (správca evidencie má v module automaticky rolu správcu); kolekcie sb_*
 service cloud.firestore {
@@ -16,7 +16,6 @@ service cloud.firestore {
     function isWriter() { return role() in ['admin', 'zapisovatel']; }
     function canRead() { return role() in ['admin', 'zapisovatel', 'citatel', 'citatel_mzdy', 'mzdar']; }
     function canMoney() { return role() in ['admin', 'zapisovatel', 'citatel_mzdy', 'mzdar']; }
-    function canPhotos() { return role() in ['admin', 'zapisovatel', 'citatel', 'citatel_mzdy']; }
     function sbRole() { return signed() && exists(userDoc()) ? get(userDoc()).data.get('sb_rola', '') : ''; }
     function sbAdmin() { return isAdmin() || sbRole() == 'admin'; }
     function sbWriter() { return sbAdmin() || sbRole() == 'zapisovatel'; }
@@ -83,12 +82,12 @@ service cloud.firestore {
     }
     // fotky formulárov: nahráva správca a zapisovateľ, stav a mazanie len správca
     match /fotky/{id} {
-      allow read: if canPhotos();
+      allow read: if canRead();
       allow create: if isWriter();
       allow update, delete: if isAdmin();
     }
     match /fotky_data/{id} {
-      allow read: if canPhotos();
+      allow read: if canRead();
       allow create: if isWriter() && request.resource.data.img is string && request.resource.data.img.size() < 1000000;
       allow update, delete: if isAdmin();
     }
