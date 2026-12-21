@@ -610,7 +610,7 @@ table.vkt{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeri
     <div id="rateBanner" class="banner" hidden></div>
     <div class="settings">
       <label class="f">Obedná prestávka (h, 11:30–12:00, od 6 h práce)<input id="setBreak" class="num" inputmode="decimal"></label>
-      <label class="f">Základná sadzba (€/h)<input id="setRate" class="num" inputmode="decimal" placeholder="nie je nastavená"></label>
+      <label class="f" title="Zmena prepíše sadzbu všetkých parciel a prepočíta všetky neschválené dni.">Základná sadzba (€/h, platí pre všetky parcely)<input id="setRate" class="num" inputmode="decimal" placeholder="nie je nastavená"></label>
     </div>
     <div class="panel vk" id="vykon">
       <h2>Výkon na parcelách za obdobie</h2>
@@ -3063,7 +3063,9 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     if (t.id === 'setBreak' || t.id === 'setRate'){
       var res = t.id === 'setBreak' ? parseNum(t.value) : parseNum(t.value);
       if (!res.ok){ patchNormy(); return; }
-      if (t.id === 'setBreak') S.nast.prestavka_h = res.v === null ? 0 : res.v; else { S.nast.sadzba_default = res.v; S.nast.sadzba_ukazka = false; }
+      if (t.id === 'setBreak') S.nast.prestavka_h = res.v === null ? 0 : res.v; else { S.nast.sadzba_default = res.v; S.nast.sadzba_ukazka = false;
+        /* základná sadzba prepíše sadzbu všetkých parciel (platí pre všetky neschválené dni) */
+        if (res.v !== null) S.parcely.forEach(function(pp){ if (pp.sadzba !== res.v){ pp.sadzba = res.v; saveParcel(pp.id); } }); }
       saveNast(); patchNormy(); return;
     }
     if (!t.dataset.nf) return;
