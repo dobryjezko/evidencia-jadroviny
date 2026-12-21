@@ -1759,14 +1759,14 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       list.forEach(function(P){
         var nm = String(P.meno).replace(/[\\\/\?\*\[\]:]/g, ' ').slice(0, 28).trim() || 'Strihač', n0 = nm, i = 2; while (used.has(nm.toLowerCase())) nm = n0.slice(0, 25) + ' ' + (i++); used.add(nm.toLowerCase());
         var ws = wb.addWorksheet(nm, { pageSetup: { paperSize: 9, orientation: 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: 1, margins: { left: 0.4, right: 0.4, top: 0.5, bottom: 0.5, header: 0.2, footer: 0.2 } }, views: [{ showGridLines: false }] });
-        ws.columns = [{ width: 11 }, { width: 12 }, { width: 28 }, { width: 11 }, { width: 12 }, { width: 13 }, { width: 40 }];
+        ws.columns = [{ width: 11 }, { width: 12 }, { width: 28 }, { width: 11 }, { width: 12 }, { width: 12 }, { width: 13 }, { width: 40 }];
         var font = { name: 'Arial', size: 10 };
         function cell(a, v, o){ var c = ws.getCell(a); c.value = v; c.font = Object.assign({}, font, (o && o.font) || {}); if (o && o.fill) c.fill = o.fill; if (o && o.al) c.alignment = o.al; if (o && o.fmt) c.numFmt = o.fmt; if (o && o.b) c.border = o.b; return c; }
         var casts = new Set(); P.dni.forEach(function(x){ x.cast.split(' + ').forEach(function(c){ if (c) casts.add(c); }); });
         /* hlavička */
         ws.getRow(2).height = 24; ws.getRow(3).height = 24;
         cell('A2', 'REZ STROMKOV', { font: { bold: true, size: 14 } });
-        if (avg) cell('G2', 'Priemerná hodinovka za odrodu v mesiaci' + (vyMesOpen() ? ' (predbežne)' : ''), { font: { italic: true, size: 9 } });
+        if (avg) cell('A1', 'Priemerná hodinovka za odrodu v mesiaci' + (vyMesOpen() ? ' (predbežne)' : ''), { font: { italic: true, size: 9 } });
         cell('C2', Array.from(casts).map(function(c){ return c.toUpperCase(); }).join(' + '), { font: { size: 12 }, b: { bottom: thin } });
         cell('E2', 'ROK', { font: { bold: true, size: 14 }, al: { horizontal: 'right' } });
         cell('F2', Y, { font: { bold: true, size: 12 }, al: { horizontal: 'center' }, b: { bottom: thin } });
@@ -1775,29 +1775,31 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         cell('E3', 'MESIAC', { font: { bold: true, size: 12 }, al: { horizontal: 'right' } });
         cell('F3', MES[Mo - 1], { font: { bold: true, size: 12 }, al: { horizontal: 'center' }, b: { bottom: thin } });
         /* tabuľka */
-        var H = ['Dátum rezu', 'Rady (počet)', 'Odroda', 'Hodiny výkonu', 'Suma €', 'Podpis', 'Poznámka'], hr = 5;
-        ws.getRow(hr).height = 30;
+        var H = ['Dátum rezu', 'Rady (počet)', 'Odroda', 'Hodiny výkonu', 'Suma €', avg ? 'Priemerná hodinovka €/h' : 'Hodinovka €/h', 'Podpis', 'Poznámka'], hr = 5;
+        ws.getRow(hr).height = avg ? 44 : 30;
         H.forEach(function(t, j){ var c = ws.getRow(hr).getCell(j + 1); c.value = t; c.font = Object.assign({}, font, { bold: true }); c.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true }; c.border = { top: med, bottom: thin, left: thin, right: thin }; });
         var byDay = new Map(); P.dni.forEach(function(x){ byDay.set(Number(x.d.slice(8, 10)), x); });
         for (var dd = 1; dd <= nd; dd++){
           var r = hr + dd, row = ws.getRow(r), x = byDay.get(dd); row.height = 17;
-          var vals = [dd, x ? Number((x.rady || 0).toFixed(3)) : null, x ? x.odr : null, x ? Math.round(x.h * 100) / 100 : null, x ? Math.round(x.e * 100) / 100 : null, null,
+          var vals = [dd, x ? Number((x.rady || 0).toFixed(3)) : null, x ? x.odr : null, x ? Math.round(x.h * 100) / 100 : null, x ? Math.round(x.e * 100) / 100 : null, x && x.h > 0 ? { formula: 'IF(D' + r + '>0,E' + r + '/D' + r + ',"")', result: Math.round(x.e / x.h * 100) / 100 } : null, null,
             x ? [x.par, x.cast, x.cas].filter(Boolean).join(' · ') + (x.stav === 'odmena' ? '' : ' (predb.)') : null];
           vals.forEach(function(v, j){
             var c = row.getCell(j + 1); c.value = v; c.font = font; c.border = { top: thin, bottom: thin, left: thin, right: thin };
             if (j === 0){ c.fill = GREY; c.alignment = { horizontal: 'center' }; }
             if (j === 4){ c.fill = GREY; c.numFmt = '#,##0.00 "€"'; }
             if (j === 3) c.numFmt = '0.00';
-            if (j === 1) c.numFmt = '0.###';
-            if (j === 6) c.alignment = { shrinkToFit: true };
+            if (j === 1) c.numFmt = 'General';
+            if (j === 5) c.numFmt = '#,##0.00 "€/h"';
+            if (j === 7) c.alignment = { shrinkToFit: true };
           });
         }
         var tr = hr + nd + 1, trow = ws.getRow(tr); trow.height = 20;
-        for (var j = 1; j <= 7; j++){ var c = trow.getCell(j); c.border = { top: med, bottom: med, left: thin, right: thin }; c.font = Object.assign({}, font, { bold: true, size: 11 }); }
+        for (var j = 1; j <= 8; j++){ var c = trow.getCell(j); c.border = { top: med, bottom: med, left: thin, right: thin }; c.font = Object.assign({}, font, { bold: true, size: 11 }); }
         trow.getCell(1).fill = GREY;
-        trow.getCell(2).value = { formula: 'SUM(B' + (hr + 1) + ':B' + (hr + nd) + ')' }; trow.getCell(2).numFmt = '0.###';
+        trow.getCell(2).value = { formula: 'SUM(B' + (hr + 1) + ':B' + (hr + nd) + ')' }; trow.getCell(2).numFmt = 'General';
         trow.getCell(4).value = { formula: 'SUM(D' + (hr + 1) + ':D' + (hr + nd) + ')' }; trow.getCell(4).numFmt = '0.00';
         trow.getCell(5).value = { formula: 'SUM(E' + (hr + 1) + ':E' + (hr + nd) + ')' }; trow.getCell(5).numFmt = '#,##0.00 "€"';
+        trow.getCell(6).value = { formula: 'IF(D' + tr + '>0,E' + tr + '/D' + tr + ',0)', result: P.h > 0 ? Math.round(P.e / P.h * 100) / 100 : 0 }; trow.getCell(6).numFmt = '#,##0.00 "€/h"'; trow.getCell(6).fill = GREY;
         /* súhrn po parcelách a odrodách (suma dňa rozdelená podľa výkonu na úsekoch) */
         var agg = new Map();
         P.dni.forEach(function(x){
@@ -1810,13 +1812,11 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         var sr = tr + 1;
         Array.from(agg.values()).sort(function(a, b){ return (a.par + a.odr).localeCompare(b.par + b.odr, 'sk'); }).forEach(function(A){
           var row = ws.getRow(sr++);
-          row.getCell(2).value = A.par; row.getCell(3).value = A.odr; row.getCell(4).value = Math.round(A.h * 100) / 100; row.getCell(5).value = Math.round(A.e * 100) / 100;
-          [2, 3, 4, 5].forEach(function(j){ row.getCell(j).font = font; }); row.getCell(4).numFmt = '0.00'; row.getCell(5).numFmt = '#,##0.00 "€"';
+          row.getCell(2).value = A.par; row.getCell(3).value = A.odr; row.getCell(4).value = Math.round(A.h * 100) / 100; row.getCell(5).value = Math.round(A.e * 100) / 100; row.getCell(6).value = A.h > 0 ? Math.round(A.e / A.h * 100) / 100 : null;
+          [2, 3, 4, 5, 6].forEach(function(j){ row.getCell(j).font = font; }); row.getCell(4).numFmt = '0.00'; row.getCell(5).numFmt = '#,##0.00 "€"'; row.getCell(6).numFmt = '#,##0.00 "€/h"';
         });
-        var ac = ws.getCell('G' + (tr + 1));
-        ac.value = { formula: 'IF(D' + tr + '>0,E' + tr + '/D' + tr + ',0)' }; ac.numFmt = '#,##0.00 "€/h"'; ac.fill = GREY; ac.font = Object.assign({}, font, { bold: true, size: 11 }); ac.alignment = { horizontal: 'right' };
         var nr = Math.max(sr, tr + 2) + 1;
-        ws.getCell('A' + nr).value = 'Hodiny výkonu = odpracované hodiny netto (po obede). Suma = výplata netto bez odvodov a dane; (predb.) = deň bez vypočítanej odmeny. Šedé pole vpravo = priemerná hodinovka.' + (avg ? ' Suma pri dni = hodiny × priemerná hodinovka človeka za odrodu v celom mesiaci.' : '');
+        ws.getCell('A' + nr).value = 'Hodiny výkonu = odpracované hodiny netto (po obede). Suma = výplata netto bez odvodov a dane; (predb.) = deň bez vypočítanej odmeny. Hodinovka = suma ÷ hodiny; v riadku spolu priemer za mesiac.' + (avg ? ' Suma pri dni = hodiny × priemerná hodinovka človeka za odrodu v celom mesiaci.' : '');
         ws.getCell('A' + nr).font = { name: 'Arial', size: 8, italic: true, color: { argb: 'FF5B6A60' } };
         ws.getCell('A' + (nr + 1)).value = 'Danubius Fruct s.r.o. · zimný rez jadrovín · vytvorené ' + new Date().toLocaleString('sk-SK');
         ws.getCell('A' + (nr + 1)).font = { name: 'Arial', size: 8, color: { argb: 'FF5B6A60' } };
