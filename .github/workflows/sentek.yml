@@ -1,0 +1,45 @@
+name: sentek
+# Každú hodinu číta sondy Sentek cez IrriMAX Live API (kľúč: secret SENTEK_API_KEY).
+# SENTEK_ULOZIT "nie" = len overenie spojenia, nič sa neukladá.
+# SENTEK_ULOZIT "ano" = 35-dňová história v sentek.json vo vetve "meteo" (VEREJNÁ, ako celý repozitár).
+on:
+  schedule:
+    - cron: '47 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['sentek/stiahni.py', '.github/workflows/sentek.yml']
+permissions:
+  contents: write
+concurrency: vetva-meteo
+env:
+  SENTEK_ULOZIT: "nie"
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install requests
+      - name: Načítať stav z vetvy meteo
+        run: |
+          mkdir -p /tmp/stav
+          git fetch origin meteo && git show origin/meteo:sentek.json > /tmp/stav/sentek.json || rm -f /tmp/stav/sentek.json
+      - name: Čítať IrriMAX Live
+        env:
+          SENTEK_API_KEY: ${{ secrets.SENTEK_API_KEY }}
+        run: python sentek/stiahni.py /tmp/stav
+      - name: Uložiť do vetvy meteo
+        if: env.SENTEK_ULOZIT == 'ano'
+        run: |
+          [ -f /tmp/stav/sentek.json ] || exit 0
+          git config user.name "github-actions"
+          git config user.email "actions@users.noreply.github.com"
+          for i in 1 2 3; do
+            git fetch origin meteo && git checkout -B meteo origin/meteo
+            cp /tmp/stav/sentek.json .
+            git add sentek.json
+            git commit -m "Sentek dáta $(date -u +%Y-%m-%dT%H:%MZ)" || exit 0
+            git push origin meteo && exit 0
+            sleep 10
+          done
+          exit 1
