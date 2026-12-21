@@ -43,6 +43,18 @@ body[data-rola^="citatel"] [data-act="delseg"],
 body[data-rola^="citatel"] [data-act="delrec"],
 body[data-rola^="citatel"] [data-act="gozapis"],
 body[data-rola^="citatel"] #draftBanner{display:none!important}
+/* mzdár: vidí len záložku Výplaty a exporty, nič nemení */
+body[data-rola="mzdar"] #tabZapis,
+body[data-rola="mzdar"] #tabDen,
+body[data-rola="mzdar"] #tabNormy,
+body[data-rola="mzdar"] #tabBil,
+body[data-rola="mzdar"] #viewZapis,
+body[data-rola="mzdar"] #viewDen,
+body[data-rola="mzdar"] #viewNormy,
+body[data-rola="mzdar"] #viewBil,
+body[data-rola="mzdar"] #dayline,
+body[data-rola="mzdar"] #draftBanner,
+body[data-rola="mzdar"] #fotOpen{display:none!important}
 body[data-rola="citatel"] #tabVyp,
 body[data-rola="citatel"] #viewVyp{display:none!important}
 body[data-rola="citatel"] #ratebox,
@@ -991,8 +1003,8 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
 (function(){
   'use strict';
   var CFG = window.FIREBASE_CONFIG;
-  var ROLES = { admin: 'správca', zapisovatel: 'zapisovateľ', citatel: 'čitateľ', citatel_mzdy: 'čitateľ (aj mzdy)', zablokovany: 'zablokovaný' };
-  var MONEY_ROLES = { admin: 1, zapisovatel: 1, citatel_mzdy: 1 };
+  var ROLES = { admin: 'správca', zapisovatel: 'zapisovateľ', citatel: 'čitateľ', citatel_mzdy: 'čitateľ (aj mzdy)', mzdar: 'mzdár', zablokovany: 'zablokovaný' };
+  var MONEY_ROLES = { admin: 1, zapisovatel: 1, citatel_mzdy: 1, mzdar: 1 };
   var MONEY_COLS = { mzdy: 1, vyplaty: 1, odmeny: 1 };
   window.EV_ROLES = ROLES;
 
@@ -1073,6 +1085,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     }
     lockInputs(ctx.rola);
     if (/^citatel/.test(ctx.rola)){ var t = $('#tabDen'); if (t) setTimeout(function(){ t.click(); }, 0); }
+    if (ctx.rola === 'mzdar'){ var tv = $('#tabVyp'); if (tv) setTimeout(function(){ tv.click(); }, 0); }
     readyResolve(ctx);
     document.dispatchEvent(new CustomEvent('ev-ready', { detail: ctx }));
   }
@@ -1082,8 +1095,8 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
   function lockInputs(rola){
     if (rola === 'admin') return;
     /* zapisovateľ smie všetko okrem obednej prestávky a správy používateľov; čitatelia nič nemenia */
-    var sel = /^citatel/.test(rola)
-      ? ['.settings input', '#ratebox input', '#ratebox button', '#plist input', '#plist select', '#plist button', 'input.vknorm', 'input.vyn', 'input.eurh', '#rec input', '#rec select', '#rec button', '#rec textarea']
+    var sel = /^citatel/.test(rola) || rola === 'mzdar'
+      ? ['input.vycm', '.settings input', '#ratebox input', '#ratebox button', '#plist input', '#plist select', '#plist button', 'input.vknorm', 'input.vyn', 'input.eurh', '#rec input', '#rec select', '#rec button', '#rec textarea']
       : ['#setBreak'];
     var q = sel.join(','), nomoney = rola === 'citatel';
     function run(){
@@ -3208,7 +3221,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
   <form id="admAdd" class="grid" autocomplete="off">
     <label class="f">Meno<input id="aMeno" type="text" required></label>
     <label class="f">E-mail<input id="aEmail" type="email" required></label>
-    <label class="f">Rola<select id="aRola"><option value="zapisovatel">zapisovateľ</option><option value="citatel">čitateľ</option><option value="citatel_mzdy">čitateľ (aj mzdy)</option><option value="admin">správca</option></select></label>
+    <label class="f">Rola<select id="aRola"><option value="zapisovatel">zapisovateľ</option><option value="citatel">čitateľ</option><option value="citatel_mzdy">čitateľ (aj mzdy)</option><option value="mzdar">mzdár (len výplatné listy)</option><option value="admin">správca</option></select></label>
     <button class="btn" type="submit">Pridať</button>
   </form>
   <p class="msg" id="admAddMsg" hidden></p>
