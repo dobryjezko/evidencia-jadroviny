@@ -293,6 +293,8 @@ main.wrap:has(#viewDen:not([hidden])){max-width:1160px}
 .vk{margin:0 0 18px}
 main.wrap:has(#viewVyp:not([hidden])){max-width:1240px}
 .vyexp{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
+.vyavg{align-items:center}
+.vyavgnote{font-size:12px;margin:-4px 0 12px}
 #vyMsg{font-size:13px;margin:0 0 10px}
 .vyt{min-width:980px}
 .vyt td input.vyn{width:100%;min-width:180px;height:32px;padding:3px 8px;font:inherit;font-size:14px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg)}
@@ -557,6 +559,13 @@ table.vkt{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeri
       <button type="button" class="btn ghost" data-vye="csvd">CSV po dňoch (Excel)</button>
       <button type="button" class="btn ghost" data-vye="xlsx">Excel osobné listy (všetci)</button>
     </div>
+    <div class="vyexp vyavg">
+      <span class="dim">Priemerná hodinovka za odrodu v mesiaci:</span>
+      <button type="button" class="btn ghost" data-vye="paskyAvg">PDF výplatné pásky (priemer)</button>
+      <button type="button" class="btn ghost" data-vye="xlsxAvg">Excel osobné listy (priemer)</button>
+      <button type="button" class="btn ghost" data-vye="csvdAvg">CSV po dňoch (priemer)</button>
+    </div>
+    <p class="dim vyavgnote">Priemer: každý človek dostane pri každom dni svoju priemernú hodinovku za danú odrodu (parcela, odroda, vrchy/spody) za celý kalendárny mesiac. Mesačná suma je rovnaká ako pri skutočných denných hodinovkách, mení sa len rozloženie po dňoch. Dni s ručnou hodinovkou ostávajú bez zmeny. Kým mesiac neskončí, priemer je predbežný.</p>
     <p class="dim" id="vyMsg" hidden></p>
     <div id="vyBody"></div>
   </section>
@@ -1531,7 +1540,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         var f = o.s.rid ? findRow(o.s.rid) : null; if (f){ w.par.add(f.p.nazov); (w.odr = w.odr || new Set()).add(f.r.odroda); } w.cast.add(o.s.cast);
         if (o.s.od && o.s.do) w.iv.push([o.s.od, o.s.do]);
         var hm = segH(o, k), ph = o.personH || 0;
-        (w.seg = w.seg || []).push({ par: f ? f.p.nazov : '', odr: f ? f.r.odroda : '', cast: o.s.cast, h: hm, wt: (o.normH !== null && ph > 0 && o.info.rate !== null) ? o.info.rate * o.normH * hm / ph : 0 });
+        (w.seg = w.seg || []).push({ par: f ? f.p.nazov : '', odr: f ? f.r.odroda : '', cast: o.s.cast, h: hm, nh: (o.normH !== null && ph > 0) ? o.normH * hm / ph : 0, wt: (o.normH !== null && ph > 0 && o.info.rate !== null) ? o.info.rate * o.normH * hm / ph : 0 });
         where.set(k, w); }); });
       dayRecords(d).forEach(function(z){ (z.ine || []).forEach(function(x){ (z.strihaci || []).forEach(function(m){ var k = nameKey(m), w = where.get(k) || { par: new Set(), cast: new Set(), iv: [] };
         if (x.od && x.do) w.iv.push([x.od, x.do]); w.cast.add('iné'); where.set(k, w); }); }); });
@@ -1630,6 +1639,34 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     return new Blob(['﻿' + txt], { type: 'text/csv;charset=utf-8' });
   }
   function n2(v, d){ return v === null || v === undefined ? '' : Number(v).toFixed(d === undefined ? 2 : d).replace('.', ','); }
+  /* priemerná hodinovka človeka za odrodu (parcela · odroda · rez) v rámci mesiaca; mesačná suma ostáva rovnaká */
+  function vyAvg(V){
+    var list = V.list.map(function(P0){
+      var P = Object.assign({}, P0), G = new Map();
+      P.dni = P0.dni.map(function(x0){ var x = Object.assign({}, x0); x.seg = (x0.seg || []).map(function(s){ return Object.assign({}, s); }); return x; });
+      function fixedDay(x){ var tw = 0; x.seg.forEach(function(s){ tw += s.wt; }); return x.ov !== null || !x.seg.length || !(tw > 0); }
+      P.dni.forEach(function(x){
+        if (fixedDay(x)) return;
+        var tw = 0; x.seg.forEach(function(s){ tw += s.wt; });
+        x.seg.forEach(function(s){ var k = s.par + '|' + s.odr + '|' + s.cast, A = G.get(k) || { par: s.par, odr: s.odr, cast: s.cast, h: 0, e: 0, nh: 0 };
+          A.h += s.h; A.e += x.e * s.wt / tw; A.nh += s.nh || 0; G.set(k, A); });
+      });
+      G.forEach(function(A){ A.eurh = A.h > 0 ? A.e / A.h : 0; A.pl = A.h > 0 ? A.nh / A.h : null; });
+      var tot = 0;
+      P.dni.forEach(function(x){
+        if (!fixedDay(x)){
+          var e = 0, hs = 0, pls = 0, hp = 0;
+          x.seg.forEach(function(s){ var A = G.get(s.par + '|' + s.odr + '|' + s.cast); s.wt = s.h * A.eurh; e += s.wt; hs += s.h; if (A.pl !== null){ pls += s.h * A.pl; hp += s.h; } });
+          x.e = e; x.pl = hp > 0 ? pls / hp : null; x.avg = true;
+        }
+        tot += x.e;
+      });
+      P.e = tot; P.odrAvg = Array.from(G.values()).sort(function(a, b){ return (a.par + a.odr + a.cast).localeCompare(b.par + b.odr + b.cast, 'sk'); });
+      return P;
+    });
+    return { days: V.days, list: list, avg: true };
+  }
+  function vyMesOpen(){ var t = new Date(), m = t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0'); return VY.mes >= m; }
   function vyPdf(kind, V){
     var J = window.jspdf && window.jspdf.jsPDF; if (!J || !window.SB_FONTS) throw new Error('Knižnica PDF sa nenačítala.');
     var land = kind === 'pdf', doc = new J({ unit: 'mm', format: 'a4', orientation: land ? 'landscape' : 'portrait' });
@@ -1664,7 +1701,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     } else {
       V.list.forEach(function(P, i){
         if (i) doc.addPage();
-        head('Výplatná páska', mes);
+        head(V.avg ? 'Výplatná páska – priemer za odrodu' : 'Výplatná páska', mes);
         font(15, true); txt(P.meno, M, y + 2); y += 8;
         if (P.origList.length > 1 || P.origList[0] !== P.meno){ font(8.5, false, MUT); txt('V evidencii: ' + P.origList.join(', '), M, y); y += 5; }
         var cs = [{ t: 'Dátum', x: M }, { t: 'Čas od–do', x: M + 21 }, { t: 'Parcela · rez', x: M + 52 }, { t: 'Rady', x: M + 112, a: 'right' }, { t: 'Hod.', x: M + 127, a: 'right' }, { t: 'Plnenie', x: M + 143, a: 'right' }, { t: '€/h', x: M + 158, a: 'right' }, { t: 'Suma', x: W - M, a: 'right' }];
@@ -1679,7 +1716,15 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         });
         line(y - 3, INK, 0.5); font(11, true); txt('Spolu', cs[0].x, y + 2); txt(n2(P.rady), cs[3].x, y + 2, 'right'); txt(n2(P.h), cs[4].x, y + 2, 'right');
         txt(P.pl === null ? '–' : Math.round(P.pl * 100) + ' %', cs[5].x, y + 2, 'right'); txt(P.h > 0 ? n2(P.e / P.h) : '–', cs[6].x, y + 2, 'right'); txt(n2(P.e) + ' €', cs[7].x, y + 2, 'right'); y += 10;
+        if (V.avg && P.odrAvg && P.odrAvg.length){
+          if (y > H - 50){ doc.addPage(); y = M + 6; }
+          font(10, true, GREEN); txt('Priemerná hodinovka za odrodu (' + mes + ')', M, y); y += 2; line(y, GREEN, 0.3); y += 5;
+          font(8.5, true, MUT); txt('Parcela · odroda · rez', M, y); txt('Hod.', M + 127, y, 'right'); txt('Plnenie', M + 143, y, 'right'); txt('€/h', M + 158, y, 'right'); txt('Suma', W - M, y, 'right'); y += 1.8; line(y); y += 4.6;
+          P.odrAvg.forEach(function(A){ if (y > H - 30){ doc.addPage(); y = M + 6; } font(9, false); txt(fit(A.par + ' · ' + A.odr + ' · ' + A.cast, 105), M, y); txt(n2(A.h), M + 127, y, 'right'); txt(A.pl === null ? '–' : Math.round(A.pl * 100) + ' %', M + 143, y, 'right'); txt(n2(A.eurh), M + 158, y, 'right'); font(9, true); txt(n2(A.e) + ' €', W - M, y, 'right'); y += 2; line(y); y += 4.6; });
+          y += 3;
+        }
         font(8, false, MUT);
+        if (V.avg){ txt('€/h a plnenie pri dni = priemer za odrodu v celom mesiaci; rady sú skutočne zapísané v daný deň.', M, y); y += 4; if (vyMesOpen()){ txt('Mesiac ešte neskončil – priemer je predbežný a do konca mesiaca sa môže zmeniť.', M, y); y += 4; } }
         if (P.dni.some(function(x){ return x.stav !== 'odmena'; })){ txt('* predbežne – odmena za deň ešte nebola vypočítaná pri schválení.', M, y); y += 4; }
         if (P.dni.some(function(x){ return x.ov !== null; })){ txt('u = ručne upravená hodinovka.', M, y); y += 4; }
         txt('Čas od–do je vrátane obeda; hodiny netto sú po odpočítaní obednej prestávky. Výplata netto bez odvodov a dane.', M, y); y += 16;
@@ -1704,7 +1749,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     return xlP;
   }
   /* osobný mesačný list podľa papierového formulára „REZ STROMKOV – STRIHAČ“ */
-  function vyXlsx(list){
+  function vyXlsx(list, avg){
     return loadExcelJS().then(function(EX){
       var wb = new EX.Workbook(); wb.creator = 'Danubius Fruct s.r.o.'; wb.created = new Date();
       var q = VY.mes.split('-'), Y = Number(q[0]), Mo = Number(q[1]), nd = new Date(Y, Mo, 0).getDate();
@@ -1721,6 +1766,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         /* hlavička */
         ws.getRow(2).height = 24; ws.getRow(3).height = 24;
         cell('A2', 'REZ STROMKOV', { font: { bold: true, size: 14 } });
+        if (avg) cell('G2', 'Priemerná hodinovka za odrodu v mesiaci' + (vyMesOpen() ? ' (predbežne)' : ''), { font: { italic: true, size: 9 } });
         cell('C2', Array.from(casts).map(function(c){ return c.toUpperCase(); }).join(' + '), { font: { size: 12 }, b: { bottom: thin } });
         cell('E2', 'ROK', { font: { bold: true, size: 14 }, al: { horizontal: 'right' } });
         cell('F2', Y, { font: { bold: true, size: 12 }, al: { horizontal: 'center' }, b: { bottom: thin } });
@@ -1770,7 +1816,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         var ac = ws.getCell('G' + (tr + 1));
         ac.value = { formula: 'IF(D' + tr + '>0,E' + tr + '/D' + tr + ',0)' }; ac.numFmt = '#,##0.00 "€/h"'; ac.fill = GREY; ac.font = Object.assign({}, font, { bold: true, size: 11 }); ac.alignment = { horizontal: 'right' };
         var nr = Math.max(sr, tr + 2) + 1;
-        ws.getCell('A' + nr).value = 'Hodiny výkonu = odpracované hodiny netto (po obede). Suma = výplata netto bez odvodov a dane; (predb.) = deň bez vypočítanej odmeny. Šedé pole vpravo = priemerná hodinovka.';
+        ws.getCell('A' + nr).value = 'Hodiny výkonu = odpracované hodiny netto (po obede). Suma = výplata netto bez odvodov a dane; (predb.) = deň bez vypočítanej odmeny. Šedé pole vpravo = priemerná hodinovka.' + (avg ? ' Suma pri dni = hodiny × priemerná hodinovka človeka za odrodu v celom mesiaci.' : '');
         ws.getCell('A' + nr).font = { name: 'Arial', size: 8, italic: true, color: { argb: 'FF5B6A60' } };
         ws.getCell('A' + (nr + 1)).value = 'Danubius Fruct s.r.o. · zimný rez jadrovín · vytvorené ' + new Date().toLocaleString('sk-SK');
         ws.getCell('A' + (nr + 1)).font = { name: 'Arial', size: 8, color: { argb: 'FF5B6A60' } };
@@ -1780,13 +1826,15 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
   }
   function vyExport(kind, btn, only){
     if (VY.busy) return; var V = vyData(); if (!V.list.length){ vyMsg('Nie je čo exportovať.'); return; }
+    var avg = /Avg$/.test(kind); if (avg){ V = vyAvg(V); kind = kind.replace(/Avg$/, ''); }
     VY.busy = true; var old = btn.textContent; btn.disabled = true; btn.textContent = 'Pripravujem…';
     function done(){ VY.busy = false; btn.disabled = false; btn.textContent = old; }
     var base = 'Vyplaty_zimny_rez_' + VY.mes, p;
     try {
+      if (avg) base += '_priemer';
       if (kind === 'xlsx'){
         var L = only ? V.list.filter(function(P){ return P.meno === only; }) : V.list;
-        p = vyXlsx(L).then(function(blob){ return vySave(only ? 'Vyplata_' + VY.mes + '_' + fileSafe(only) + '.xlsx' : base + '_osobne_listy.xlsx', blob); });
+        p = vyXlsx(L, avg).then(function(blob){ return vySave(only ? 'Vyplata_' + VY.mes + '_' + fileSafe(only) + (avg ? '_priemer' : '') + '.xlsx' : base + '_osobne_listy.xlsx', blob); });
       }
       else if (kind === 'pdf') p = vySave(base + '_listina.pdf', vyPdf('pdf', V));
       else if (kind === 'pasky') p = vySave(base + '_pasky.pdf', vyPdf('pasky', V));
