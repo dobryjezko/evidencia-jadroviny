@@ -1381,14 +1381,31 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
   }
   /* ---------- Bilancia rezu (záložka) ---------- */
   var BL = { od: '', do: '', schv: false, init: false, closed: new Set(), ppl: new Set() };
+  var B_UPR = { n: 0, e: 0 };
+  /* rozdiel uložených úprav denných výplat oproti priemeru: mapa „kľúč mena na listine|deň“ → € */
+  function blUpDeltas(days){
+    var out = new Map(), mesSet = new Set(); days.forEach(function(d){ mesSet.add(d.slice(0, 7)); });
+    var keep = { mes: VY.mes, schv: VY.schv };
+    try {
+      mesSet.forEach(function(mes){
+        var U = vyUpDoc(mes); if (!U.osoby || !Object.keys(U.osoby).length) return;
+        VY.mes = mes; VY.schv = false;
+        vyAvg(vyData()).list.forEach(function(P){ P.dni.forEach(function(x){ if (x.upr && Math.abs(x.e - x.eAvg) >= 0.005) out.set(nameKey(P.meno) + '|' + x.d, x.e - x.eAvg); }); });
+      });
+    } finally { VY.mes = keep.mes; VY.schv = keep.schv; }
+    return out;
+  }
   function blCalc(){
+    B_UPR = { n: 0, e: 0 };
     var d0 = allDays(); if (!BL.init && d0.length){ BL.od = d0[0]; BL.do = d0[d0.length - 1]; BL.init = true; }
     var days = d0.filter(function(d){ return (!BL.od || d >= BL.od) && (!BL.do || d <= BL.do) && (!BL.schv || isApproved(d)); });
     var agg = new Map(), tot = { vrchy: null, spody: null };
     function blank(){ return { h: 0, rady: 0, normH: 0, hn: 0, e: 0 }; }
     tot.vrchy = blank(); tot.spody = blank();
+    var DLT = blUpDeltas(days), items = null;
     days.forEach(function(d){
       var r = calcDay(d), fct = r.factor || new Map();
+      items = [];
       r.segs.forEach(function(o){
         if (!o.s.rid || !(o.dur > 0)) return;
         var c = o.s.cast === 'vrchy' ? 'vrchy' : 'spody', A = agg.get(o.s.rid);
@@ -1402,11 +1419,21 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
           else if (o.normH !== null && ph > 0 && o.info.rate !== null) em = o.info.rate * o.normH * hm / ph;
           e += em;
           var P = A.os.get(m); if (!P){ P = { vrchy: blank(), spody: blank(), dni: new Set() }; A.os.set(m, P); }
-          var PX = P[c], nm = o.members.length || 1; PX.h += hm; PX.rady += rady / nm; PX.e += em; P.dni.add(d);
+          var PX = P[c], nm = o.members.length || 1; PX.h += hm; PX.rady += rady / nm; P.dni.add(d);
           if (o.normH !== null){ PX.normH += o.normH / nm; PX.hn += hm; }
+          items.push({ pk: nameKey(vyName(m)), em: em, hm: hm, to: [PX, X, T] });
         });
-        [X, T].forEach(function(Y){ Y.h += h; Y.rady += rady; Y.e += e; if (o.normH !== null){ Y.normH += o.normH; Y.hn += h; } });
+        [X, T].forEach(function(Y){ Y.h += h; Y.rady += rady; if (o.normH !== null){ Y.normH += o.normH; Y.hn += h; } });
       });
+      /* ručné úpravy výplat (Výplaty → Osobné listy): rozdiel oproti priemeru sa rozdelí na úseky dňa podľa výkonu */
+      var byP = new Map(); items.forEach(function(it){ var L = byP.get(it.pk) || []; L.push(it); byP.set(it.pk, L); });
+      byP.forEach(function(L, pk){
+        var dl = DLT.get(pk + '|' + d); if (!dl) return;
+        var se = 0, sh = 0; L.forEach(function(it){ se += it.em; sh += it.hm; });
+        L.forEach(function(it){ it.em += dl * (se > 0 ? it.em / se : (sh > 0 ? it.hm / sh : 1 / L.length)); });
+        B_UPR.n++; B_UPR.e += dl;
+      });
+      items.forEach(function(it){ it.to.forEach(function(Y){ Y.e += it.em; }); });
     });
     return { days: days, agg: agg, tot: tot };
   }
@@ -1536,6 +1563,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       t2.appendChild(tb); tb = tbSave; w2.appendChild(t2);
       var pn2 = el('div', 'panel'); pn2.appendChild(w2); body.appendChild(pn2);
     }
+    if (B_UPR.n){ var un = el('p', 'dim', 'Odmena zahŕňa ' + B_UPR.n + (B_UPR.n === 1 ? ' ručne upravenú dennú výplatu' : B_UPR.n < 5 ? ' ručne upravené denné výplaty' : ' ručne upravených denných výplat') + ' zo záložky Výplaty → Osobné listy (spolu ' + (B_UPR.e >= 0 ? '+' : '') + fmtN(B_UPR.e, 2) + ' € oproti priemeru); rozdiel dňa je rozdelený na parcely a odrody podľa výkonu v ten deň.'); un.style.cssText = 'font-size:12px;margin:8px 0 0;font-weight:600'; body.appendChild(un); }
     var note = el('p', 'dim', 'Obdobie ' + fmtDay(B.days[0]) + ' – ' + fmtDay(B.days[B.days.length - 1]) + ', ' + B.days.length + ' ' + (B.days.length === 1 ? 'deň' : B.days.length < 5 ? 'dni' : 'dní') + (BL.schv ? ' (len schválené)' : '') +
       '. Hodiny sú netto (po obednej prestávke), pri dvojici sa počítajú obom, rady raz. Radov = ha × radov/ha odrody; „Hotovo“ = urobené rady z nich. „Spolu všetky parcely“ zahŕňa výmeru a rady všetkých parciel, aj tých, kde sa ešte nerezalo. * Predbežná odmena netto = hodiny × sadzba × plnenie, s ručne upravenými hodinovkami; záväzná je až po schválení dňa.');
     note.style.cssText = 'font-size:12px;margin:8px 0 0'; body.appendChild(note);
