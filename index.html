@@ -1862,7 +1862,11 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     if (canEd){
       var sb = el('button', 'btn vyesave', 'Uložiť zmeny' + (VY.draft.size ? ' (' + VY.draft.size + ')' : '')); sb.type = 'button'; sb.dataset.vyl = 'save'; sb.disabled = !VY.draft.size; act.appendChild(sb);
       var db2 = el('button', 'btn ghost vyesave', 'Zahodiť neuložené'); db2.type = 'button'; db2.dataset.vyl = 'discard'; db2.disabled = !VY.draft.size; act.appendChild(db2);
-      if (VY.draft.size) act.appendChild(el('span', 'cnt', 'Neuložené zmeny: ' + VY.draft.size));
+      var nSavedP = 0, nSavedM = 0, U0 = vyUpDoc(VY.mes).osoby || {};
+      Object.keys(U0).forEach(function(pk){ var n = Object.keys((U0[pk] && U0[pk].dni) || {}).filter(function(d){ return !VY.draft.has(VY.mes + '|' + pk + '|' + d); }).length; nSavedM += n; if (pk === nameKey(P.meno)) nSavedP = n; });
+      var rp = el('button', 'btn ghost vyesave', 'Zrušiť uložené úpravy pracovníka' + (nSavedP ? ' (' + nSavedP + ')' : '')); rp.type = 'button'; rp.dataset.vyl = 'resetP'; rp.dataset.meno = P.meno; rp.disabled = !nSavedP; act.appendChild(rp);
+      var rm = el('button', 'btn ghost vyesave', 'Zrušiť uložené úpravy celého mesiaca' + (nSavedM ? ' (' + nSavedM + ')' : '')); rm.type = 'button'; rm.dataset.vyl = 'resetM'; rm.disabled = !nSavedM; act.appendChild(rm);
+      if (VY.draft.size) act.appendChild(el('span', 'cnt', 'Neuložené zmeny: ' + VY.draft.size + ' – potvrď tlačidlom „Uložiť zmeny“'));
     }
     var xb = el('button', 'btn ghost', 'Excel tohto pracovníka (priemer)'); xb.type = 'button'; xb.dataset.vyl = 'xlsx'; xb.dataset.meno = P.meno;
     if (VY.draft.size){ xb.disabled = true; xb.title = 'Najprv ulož alebo zahoď zmeny.'; } act.appendChild(xb);
@@ -3020,6 +3024,12 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     if (b.dataset.vyr){ vyDraftSet(b.dataset.meno, b.dataset.vyr, null); renderVyp(true); return; }
     if (b.dataset.vyl === 'save'){ vyUpSave(); return; }
     if (b.dataset.vyl === 'discard'){ VY.draft.clear(); renderVyp(true); return; }
+    if (b.dataset.vyl === 'resetP' || b.dataset.vyl === 'resetM'){
+      var U1 = vyUpDoc(VY.mes).osoby || {}, onlyPk = b.dataset.vyl === 'resetP' ? nameKey(b.dataset.meno) : null;
+      Object.keys(U1).forEach(function(pk){ if (onlyPk && pk !== onlyPk) return; var o = U1[pk] || {}; Object.keys(o.dni || {}).forEach(function(d){ VY.draft.set(VY.mes + '|' + pk + '|' + d, { clear: true, meno: o.meno || pk }); }); });
+      VY.msg = 'Úpravy sú vrátené na priemer zatiaľ len na obrazovke. Zrušenie potvrdíš tlačidlom „Uložiť zmeny“, alebo ho odvoláš tlačidlom „Zahodiť neuložené“.';
+      renderVyp(true); return;
+    }
     if (b.dataset.vyl === 'xlsx'){ vyExport('xlsxAvg', b, b.dataset.meno); return; }
     if (b.dataset.vyo){ if (VY.open.has(b.dataset.vyo)) VY.open.delete(b.dataset.vyo); else VY.open.add(b.dataset.vyo); renderVyp(); }
   });
