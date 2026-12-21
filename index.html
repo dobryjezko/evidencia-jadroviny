@@ -1528,7 +1528,13 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       p.riadky.forEach(function(rw, i){
         var A = B.agg.get(rw.id); if (!A) return;
         var rh = rhOf(p, rw), celk = isNum(rw.ha) && rh > 0 ? rw.ha * rh : 0;
-        cells(el('tr'), '   ' + String.fromCharCode(65 + i) + ' ' + (rw.odroda || ''), rw.ha, celk, A);
+        var vo = BL.ppl.has(rw.id), vn = el('span'); vn.appendChild(document.createTextNode('   ' + String.fromCharCode(65 + i) + ' ' + (rw.odroda || '') + ' '));
+        var vb = el('button', 'ex', (vo ? '▾ ' : '▸ ') + 'ľudia (' + A.os.size + ')'); vb.type = 'button'; vb.dataset.blppl = rw.id; vb.title = 'Ľudia na tejto odrode'; vb.style.cssText = 'font-size:12px;margin-left:4px'; vn.appendChild(vb);
+        cells(el('tr'), vn, rw.ha, celk, A);
+        if (vo) Array.from(A.os.entries()).sort(function(a, b){ return (b[1].vrchy.h + b[1].spody.h) - (a[1].vrchy.h + a[1].spody.h); }).forEach(function(x){
+          var nm = el('span', 'pnm'); nm.appendChild(document.createTextNode(x[0])); nm.appendChild(el('small', null, ' · ' + x[1].dni.size + ' d.')); nm.style.paddingLeft = '18px';
+          cells(el('tr'), nm, null, 0, x[1], 'prs');
+        });
         A.os.forEach(function(P, m){ var Q = pp.get(m); if (!Q){ Q = { vrchy: { h: 0, rady: 0, normH: 0, hn: 0, e: 0 }, spody: { h: 0, rady: 0, normH: 0, hn: 0, e: 0 }, dni: new Set() }; pp.set(m, Q); }
           ['vrchy', 'spody'].forEach(function(c){ ['h', 'rady', 'normH', 'hn', 'e'].forEach(function(f){ Q[c][f] += P[c][f]; }); }); P.dni.forEach(function(d){ Q.dni.add(d); }); });
       });
