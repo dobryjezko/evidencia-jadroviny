@@ -1,10 +1,10 @@
 {
- "beh": "24. 12. 2026 06 UTC",
- "beh_utc": "2026-12-24T06:00:00Z",
- "zdroj": "https://www.shmu.sk/data/datanwp/v2/meteogram/al-meteogram_31954-20261224-0600-nwp-.png",
+ "beh": "24. 12. 2026 12 UTC",
+ "beh_utc": "2026-12-24T12:00:00Z",
+ "zdroj": "https://www.shmu.sk/data/datanwp/v2/meteogram/al-meteogram_31954-20261224-1200-nwp-.png",
  "velkost": [
   600,
   923
  ],
- "stiahnute": "2026-12-24T10:33:38Z"
+ "stiahnute": "2026-12-24T16:26:24Z"
 }
