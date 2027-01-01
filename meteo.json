@@ -1,10 +1,10 @@
 {
- "beh": "1. 1. 2027 00 UTC",
- "beh_utc": "2027-01-01T00:00:00Z",
- "zdroj": "https://www.shmu.sk/data/datanwp/v2/meteogram/al-meteogram_31954-20270101-0000-nwp-.png",
+ "beh": "1. 1. 2027 12 UTC",
+ "beh_utc": "2027-01-01T12:00:00Z",
+ "zdroj": "https://www.shmu.sk/data/datanwp/v2/meteogram/al-meteogram_31954-20270101-1200-nwp-.png",
  "velkost": [
   600,
   923
  ],
- "stiahnute": "2027-01-01T10:29:44Z"
+ "stiahnute": "2027-01-01T22:15:24Z"
 }
